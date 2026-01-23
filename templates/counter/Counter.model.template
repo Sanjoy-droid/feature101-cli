@@ -1,0 +1,23 @@
+import mongoose, { Schema, models, Model } from "mongoose";
+
+export interface CounterDocument extends mongoose.Document {
+  value: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const counterSchema = new Schema<CounterDocument>(
+  {
+    value: {
+      type: Number,
+      default: 0,
+      required: true,
+    },
+  },
+  { timestamps: true },
+);
+
+const Counter: Model<CounterDocument> =
+  models.Counter || mongoose.model<CounterDocument>("Counter", counterSchema);
+
+export default Counter;

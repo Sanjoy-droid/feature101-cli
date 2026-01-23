@@ -1,0 +1,29 @@
+{
+  "name": "counter",
+  "description": "MongoDB-backed counter with Zustand state management",
+  "dependencies": ["mongoose", "zustand", "axios"],
+  "files": [
+    {
+      "source": "Counter.model.template",
+      "target": "models/Counter.ts"
+    },
+    {
+      "source": "counter.route.template",
+      "target": "app/api/counter/route.ts"
+    },
+    {
+      "source": "useCounter.store.template",
+      "target": "lib/store/useCounter.ts"
+    },
+    {
+      "source": "counter.page.template",
+      "target": "app/counter/page.tsx"
+    }
+  ],
+  "postInstall": [
+    "Add DATABASE_URL to your .env file",
+    "Create lib/db.ts for MongoDB connection",
+    "Import dbConnect in your API routes",
+    "Visit http://localhost:3000/counter to test"
+  ]
+}
