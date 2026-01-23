@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { Command } from "commander";
-import { addFeature } from "./commands/add";
+import { addFeature } from "./commands/add.js"; // ← Add .js
 
 const program = new Command();
 

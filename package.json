@@ -1,6 +1,7 @@
 {
   "name": "feature101-cli",
   "version": "0.1.0",
+  "type": "module",
   "description": "Add production-ready features to your Next.js app",
   "main": "dist/index.js",
   "bin": {

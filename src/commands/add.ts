@@ -3,6 +3,12 @@ import path from "path";
 import chalk from "chalk";
 import ora from "ora";
 import { execSync } from "child_process";
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+
+// Fix for __dirname in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 export async function addFeature(featureName: string) {
   const spinner = ora(`Adding ${featureName} feature...`).start();
@@ -34,7 +40,6 @@ export async function addFeature(featureName: string) {
 
     // Copy files
     spinner.text = "Creating files...";
-
     for (const file of config.files) {
       const sourcePath = path.join(featureDir, file.source);
       const targetPath = path.join(process.cwd(), file.target);

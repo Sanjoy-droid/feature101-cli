@@ -1,0 +1,39 @@
+
+"use client";
+
+import { useEffect, useCallback } from "react";
+import { useCounter } from "@/lib/store/useCounter";
+
+export default function Counter() {
+  const { value, isLoading, error, fetch, increment } = useCounter();
+
+  const initializeFetch = useCallback(() => {
+    fetch();
+  }, []);
+
+  useEffect(() => {
+    initializeFetch();
+  }, [initializeFetch]);
+
+  return (
+    <div className="p-8">
+      <div className="space-y-4">
+        {error && <p className="text-red-500">{error}</p>}
+
+        {isLoading ? (
+          <p>Loading...</p>
+        ) : (
+          <p className="text-4xl font-bold">{value}</p>
+        )}
+
+        <button
+          onClick={increment}
+          disabled={isLoading}
+          className="px-4 py-2 rounded disabled:opacity-50"
+        >
+          Increment
+        </button>
+      </div>
+    </div>
+  );
+}
