@@ -18,6 +18,10 @@
     {
       "source": "counter.page.template",
       "target": "app/counter/page.tsx"
+    },
+    {
+      "source": "global.d.template",
+      "target": "lib/global.d.ts"
     }
   ],
   "postInstall": [
