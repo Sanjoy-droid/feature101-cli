@@ -20,14 +20,13 @@
       "target": "app/counter/page.tsx"
     },
     {
-      "source": "global.d.template",
-      "target": "lib/global.d.ts"
+      "source": "db.template",
+      "target": "lib/db.ts"
     }
   ],
   "postInstall": [
-    "Add DATABASE_URL to your .env file",
-    "Create lib/db.ts for MongoDB connection",
-    "Import dbConnect in your API routes",
+    "Add MONGODB_URI to your .env.local file",
+    "Update your MongoDB connection string",
     "Visit http://localhost:3000/counter to test"
   ]
 }
