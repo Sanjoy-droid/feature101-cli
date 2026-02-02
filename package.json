@@ -1,5 +1,5 @@
 {
-  "name": "feature101-cli",
+  "name": "feature101",
   "version": "0.1.0",
   "type": "module",
   "description": "Add production-ready features to your Next.js app",
