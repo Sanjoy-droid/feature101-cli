@@ -3,19 +3,13 @@ import path from "path";
 import chalk from "chalk";
 import ora from "ora";
 import { execSync } from "child_process";
-import { fileURLToPath } from "url";
-import { dirname } from "path";
-
-// Fix for __dirname in ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+import { getTemplatesPath, getCurrentDir } from "../utils/helpers.js";
 
 export async function addFeature(featureName: string) {
   const spinner = ora(`Adding ${featureName} feature...`).start();
 
   try {
-    // Path to templates folder
-    const templatesDir = path.join(__dirname, "../../templates");
+    const templatesDir = getTemplatesPath();
     const featureDir = path.join(templatesDir, featureName);
 
     // Check if feature exists
@@ -42,9 +36,8 @@ export async function addFeature(featureName: string) {
     spinner.text = "Creating files...";
     for (const file of config.files) {
       const sourcePath = path.join(featureDir, file.source);
-      const targetPath = path.join(process.cwd(), file.target);
+      const targetPath = path.join(getCurrentDir(), file.target);
 
-      // Check if file already exists
       if (fs.existsSync(targetPath)) {
         console.log(
           chalk.yellow(`\n⚠️  ${file.target} already exists, skipping...`),
@@ -52,10 +45,7 @@ export async function addFeature(featureName: string) {
         continue;
       }
 
-      // Create directory if it doesn't exist
       fs.ensureDirSync(path.dirname(targetPath));
-
-      // Copy file
       fs.copyFileSync(sourcePath, targetPath);
       console.log(chalk.green(`✓ Created ${file.target}`));
     }

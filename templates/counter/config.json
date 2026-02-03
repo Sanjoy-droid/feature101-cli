@@ -1,5 +1,6 @@
 {
   "name": "counter",
+  "version": "1.0.0",
   "description": "MongoDB-backed counter with Zustand state management",
   "dependencies": ["mongoose", "zustand", "axios"],
   "files": [
@@ -25,7 +26,7 @@
     }
   ],
   "postInstall": [
-    "Add MONGODB_URI to your .env.local file",
+    "Add MONGODB_URI to your .env.local file if not already exists",
     "Update your MongoDB connection string",
     "Visit http://localhost:3000/counter to test"
   ]
