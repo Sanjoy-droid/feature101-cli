@@ -1,12 +1,8 @@
 {
   "name": "like",
-  "description": "Add like/unlike functionality to posts, comments, products, or any content",
-  "category": "social",
   "version": "1.0.0",
-  "dependencies": {
-    "required": ["mongoose", "zustand"],
-    "optional": []
-  },
+  "description": "Add like/unlike functionality to posts, comments, products, or any content",
+  "dependencies": ["mongoose", "zustand", "lucide-react"],
   "files": [
     {
       "source": "like.actions.template",
@@ -39,18 +35,16 @@
     {
       "source": "README.template",
       "target": "features/like/README.md"
-    }
-  ],
-  "sharedDependencies": [
+    },
     {
-      "check": "lib/db.ts",
       "source": "db.template",
-      "target": "lib/db.ts",
-      "message": "MongoDB connection setup"
+      "target": "lib/db.ts"
     }
   ],
+
   "postInstall": [
     "Add MONGODB_URI to your .env.local file if not already exists",
-    "Import and use: import { LikeButton } from '@/features/like'"
+    "Import: import { LikeButton } from '@/features/like'",
+    "Usage: <LikeButton userId=\"user_123\" targetId=\"post_123\" targetType=\"post\" />"
   ]
 }

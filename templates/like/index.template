@@ -17,8 +17,6 @@ export type {
   LikeState,
   LikeResponse,
   LikeStats,
+  ILike,
 } from "./like.types";
 
-// Model (if needed externally)
-export { default as Like } from "./like.model";
-export type { ILike } from "./like.model";
