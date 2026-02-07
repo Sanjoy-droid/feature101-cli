@@ -1,0 +1,56 @@
+{
+  "name": "like",
+  "description": "Add like/unlike functionality to posts, comments, products, or any content",
+  "category": "social",
+  "version": "1.0.0",
+  "dependencies": {
+    "required": ["mongoose", "zustand"],
+    "optional": []
+  },
+  "files": [
+    {
+      "source": "like.actions.template",
+      "target": "features/like/like.actions.ts"
+    },
+    {
+      "source": "like.hooks.template",
+      "target": "features/like/like.hooks.ts"
+    },
+    {
+      "source": "like.store.template",
+      "target": "features/like/like.store.ts"
+    },
+    {
+      "source": "like.model.template",
+      "target": "features/like/like.model.ts"
+    },
+    {
+      "source": "like.types.template",
+      "target": "features/like/like.types.ts"
+    },
+    {
+      "source": "LikeButton.template",
+      "target": "features/like/components/LikeButton.tsx"
+    },
+    {
+      "source": "index.template",
+      "target": "features/like/index.ts"
+    },
+    {
+      "source": "README.template",
+      "target": "features/like/README.md"
+    }
+  ],
+  "sharedDependencies": [
+    {
+      "check": "lib/db.ts",
+      "source": "db.template",
+      "target": "lib/db.ts",
+      "message": "MongoDB connection setup"
+    }
+  ],
+  "postInstall": [
+    "Add MONGODB_URI to your .env.local file if not already exists",
+    "Import and use: import { LikeButton } from '@/features/like'"
+  ]
+}
