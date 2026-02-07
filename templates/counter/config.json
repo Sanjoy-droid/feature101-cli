@@ -23,7 +23,8 @@
     {
       "source": "db.template",
       "target": "lib/db.ts"
-    }
+    },
+    { "source": "global.d.template", "target": "types/global.d.ts" }
   ],
   "postInstall": [
     "Add MONGODB_URI to your .env.local file if not already exists",
