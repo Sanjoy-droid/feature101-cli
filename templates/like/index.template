@@ -17,6 +17,4 @@ export type {
   LikeState,
   LikeResponse,
   LikeStats,
-  ILike,
 } from "./like.types";
-
