@@ -1,7 +1,7 @@
 {
   "name": "like",
   "version": "1.0.0",
-  "description": "Add like/unlike functionality to posts, comments, products, or any content",
+  "description": "Add like/unlike feature to posts, comments, products, or any content",
   "dependencies": ["mongoose", "zustand", "lucide-react"],
   "files": [
     {
@@ -39,7 +39,8 @@
     {
       "source": "db.template",
       "target": "lib/db.ts"
-    }
+    },
+    { "source": "global.d.template", "target": "types/global.d.ts" }
   ],
 
   "postInstall": [

@@ -8,7 +8,7 @@ Add like/unlike functionality to any content.
 ```tsx
 import { LikeButton } from "@/features/like";
 
-<LikeButton targetType="post" targetId="post_123" userId="user_xyz" />;
+<LikeButton userId="user_xyz" targetId="post_123"  targetType="post" />
 ```
 
 ## Props
