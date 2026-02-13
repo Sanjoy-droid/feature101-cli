@@ -32,8 +32,6 @@ const FollowButton = memo(
       return null;
     }
 
-    console.log("follow rendered");
-
     return (
       <div className={`inline-flex items-center gap-2 ${className}`}>
         <button

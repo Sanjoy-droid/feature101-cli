@@ -25,7 +25,6 @@ const LikeButton = memo(
     showCount = true,
     className = "",
   }: LikeButtonProps) => {
-    // ← Added closing parenthesis here
     const { isLiked, likeCount, isLoading, toggleLike, refresh } = useLike({
       targetId,
       targetType,
@@ -33,10 +32,10 @@ const LikeButton = memo(
       initialLiked,
       initialCount,
       onSuccess: (liked, count) => {
-        console.log(`Like ${liked ? "added" : "removed"}. New count: ${count}`);
+        console.log(`Like ${liked ? "added" : "removed"}. New count: ${count}`); // User can add their own logic
       },
       onError: (error) => {
-        console.error("Like error:", error);
+        console.error("Like error:", error); // User handles errors
       },
     });
 
