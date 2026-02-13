@@ -1,0 +1,53 @@
+{
+  "name": "follow",
+  "version": "1.0.0",
+  "description": "Add follow/unfollow functionality to user profiles with real-time follower counts",
+  "dependencies": ["mongoose", "zustand"],
+  "files": [
+    {
+      "source": "follow.actions.template",
+      "target": "features/follow/follow.actions.ts"
+    },
+    {
+      "source": "follow.hooks.template",
+      "target": "features/follow/follow.hooks.ts"
+    },
+    {
+      "source": "follow.store.template",
+      "target": "features/follow/follow.store.ts"
+    },
+    {
+      "source": "follow.model.template",
+      "target": "features/follow/follow.model.ts"
+    },
+    {
+      "source": "follow.types.template",
+      "target": "features/follow/follow.types.ts"
+    },
+    {
+      "source": "FollowButton.template",
+      "target": "features/follow/components/FollowButton.tsx"
+    },
+    {
+      "source": "index.template",
+      "target": "features/follow/index.ts"
+    },
+    {
+      "source": "README.template",
+      "target": "features/follow/README.md"
+    },
+    {
+      "source": "db.template",
+      "target": "lib/db.ts"
+    },
+    {
+      "source": "global.d.template",
+      "target": "types/global.d.ts"
+    }
+  ],
+  "postInstall": [
+    "Add MONGODB_URI to your .env.local file if not already exists",
+    "Import: import { FollowButton } from '@/features/follow'",
+    "Usage: <FollowButton currentUserId=\"user_123\" targetUserId=\"user_456\" />"
+  ]
+}
