@@ -114,9 +114,7 @@ export async function addFeature(featureName: string) {
 
     if (error instanceof TypeError && error.message.includes("fetch")) {
       console.error(
-        chalk.red(
-          "\n✗ Could not reach feature101.xyz — check your internet connection.",
-        ),
+        chalk.red(`\n✗ Could not reach ${BASE_URL} — is the server running?`),
       );
     } else {
       console.error(error);
