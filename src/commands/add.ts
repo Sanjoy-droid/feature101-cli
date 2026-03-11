@@ -6,7 +6,7 @@ import { execSync } from "child_process";
 import { getCurrentDir, BASE_URL } from "../utils/helpers.js";
 
 interface FeatureFile {
-  path: string; // relative path from API (e.g. "components/LikeButton.tsx", "lib/db.ts")
+  path: string;
   content: string;
 }
 
@@ -19,24 +19,19 @@ interface FeatureData {
   files: FeatureFile[];
 }
 
-// Files that live at the project root level, not inside features/<slug>/
 const ROOT_LEVEL_PREFIXES = ["lib/", "types/", "prisma/", "prisma.config.ts"];
 
-/**
- * Map an API file path to its final destination in the user's project.
- *
- * API paths (after .txt stripped):
- *   components/LikeButton.tsx  →  features/like/components/LikeButton.tsx
- *   like.actions.tsx           →  features/like/like.actions.tsx
- *   index.ts                   →  features/like/index.ts
- *   lib/db.ts                  →  lib/db.ts           (project root, shared)
- *   types/global.d.ts          →  types/global.d.ts   (project root, shared)
- */
 function resolveTargetPath(filePath: string, slug: string): string {
   const isShared = ROOT_LEVEL_PREFIXES.some((prefix) =>
     filePath.startsWith(prefix),
   );
   return isShared ? filePath : `features/${slug}/${filePath}`;
+}
+
+function hasPrismaFiles(files: FeatureFile[]): boolean {
+  return files.some(
+    (f) => f.path.startsWith("prisma/") || f.path === "prisma.config.ts",
+  );
 }
 
 export async function addFeature(featureName: string) {
@@ -45,7 +40,6 @@ export async function addFeature(featureName: string) {
   try {
     // 1. Fetch from feature101.xyz
     const response = await fetch(`${BASE_URL}/api/features/${featureName}`);
-
     if (!response.ok) {
       spinner.fail(chalk.red(`Feature "${featureName}" not found!`));
       if (response.status === 404) {
@@ -63,6 +57,7 @@ export async function addFeature(featureName: string) {
     }
 
     const feature = (await response.json()) as FeatureData;
+    const projectRoot = getCurrentDir();
 
     // 2. Install npm dependencies
     if (feature.dependencies.length > 0) {
@@ -74,14 +69,32 @@ export async function addFeature(featureName: string) {
 
     // 3. Write files to project
     spinner.text = "Creating files...";
-    const projectRoot = getCurrentDir();
     let createdCount = 0;
     let skippedCount = 0;
 
     for (const file of feature.files) {
       const targetRelative = resolveTargetPath(file.path, feature.slug);
       const targetAbsolute = path.join(projectRoot, targetRelative);
+      // Handle schema.prisma merge
+      if (
+        targetRelative === "prisma/schema.prisma" &&
+        fs.existsSync(targetAbsolute)
+      ) {
+        const existing = fs.readFileSync(targetAbsolute, "utf-8");
+        if (!existing.includes(`model ${feature.name}`)) {
+          fs.appendFileSync(targetAbsolute, "\n" + file.content);
+          console.log(chalk.green(`  ✓ prisma/schema.prisma (model merged)`));
+        } else {
+          console.log(
+            chalk.yellow(
+              `  ⚠  ${feature.name} model already in schema.prisma, skipping`,
+            ),
+          );
+        }
+        continue;
+      }
 
+      // Normal file handling
       if (fs.existsSync(targetAbsolute)) {
         console.log(
           chalk.yellow(`  ⚠  ${targetRelative} already exists, skipping`),
@@ -96,7 +109,46 @@ export async function addFeature(featureName: string) {
       createdCount++;
     }
 
-    // 4. Done
+    // 4. Prisma generate + migrate (only if feature has prisma files)
+    if (hasPrismaFiles(feature.files)) {
+      spinner.text = "Running prisma generate...";
+      execSync("npx prisma generate", { stdio: "inherit" });
+
+      const envPath = path.join(projectRoot, ".env");
+      const envContent = fs.existsSync(envPath)
+        ? fs.readFileSync(envPath, "utf-8")
+        : "";
+      const hasDbUrl = envContent.includes("DATABASE_URL");
+
+      if (hasDbUrl) {
+        try {
+          spinner.text = "Running prisma migrate...";
+          execSync(`npx prisma migrate dev --name add_${featureName}`, {
+            stdio: "inherit",
+          });
+        } catch {
+          console.log(
+            chalk.yellow(
+              "\n⚠  Auto-migration failed (possible DB drift or existing schema)",
+            ),
+          );
+          console.log(
+            chalk.gray(
+              `   Run manually: npx prisma migrate dev --name add_${featureName}`,
+            ),
+          );
+        }
+      } else {
+        console.log(chalk.yellow("\n⚠  DATABASE_URL not found in .env"));
+        console.log(
+          chalk.gray(
+            `   Add it, then run: npx prisma migrate dev --name add_${featureName}`,
+          ),
+        );
+      }
+    }
+
+    // 5. Done
     spinner.succeed(
       chalk.green(
         `${feature.name} added! (${createdCount} files created${skippedCount > 0 ? `, ${skippedCount} skipped` : ""})`,
@@ -111,7 +163,6 @@ export async function addFeature(featureName: string) {
     }
   } catch (error) {
     spinner.fail(chalk.red("Failed to add feature"));
-
     if (error instanceof TypeError && error.message.includes("fetch")) {
       console.error(
         chalk.red(`\n✗ Could not reach ${BASE_URL} — is the server running?`),
