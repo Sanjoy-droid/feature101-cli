@@ -20,7 +20,7 @@ interface FeatureData {
 }
 
 // Files that live at the project root level, not inside features/<slug>/
-const ROOT_LEVEL_PREFIXES = ["lib/", "types/"];
+const ROOT_LEVEL_PREFIXES = ["lib/", "types/", "prisma/", "prisma.config.ts"];
 
 /**
  * Map an API file path to its final destination in the user's project.
