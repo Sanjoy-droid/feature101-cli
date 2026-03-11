@@ -130,6 +130,18 @@ export async function addFeature(featureName: string) {
           ),
         );
       }
+      // Add /generated to .gitignore
+      const gitignorePath = path.join(projectRoot, ".gitignore");
+      if (fs.existsSync(gitignorePath)) {
+        const gitignore = fs.readFileSync(gitignorePath, "utf-8");
+        if (!gitignore.includes("/generated")) {
+          fs.appendFileSync(
+            gitignorePath,
+            "\n# Prisma generated client\n/generated\n",
+          );
+          console.log(chalk.green("  ✓ /generated added to .gitignore"));
+        }
+      }
 
       // prisma migrate
       const envContent = fs.readFileSync(envPath, "utf-8");
