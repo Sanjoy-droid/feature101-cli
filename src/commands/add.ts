@@ -62,12 +62,23 @@ export async function addFeature(featureName: string) {
 
     // 2. Install npm dependencies
     if (feature.dependencies.length > 0) {
-      spinner.text = `Installing dependencies (${feature.dependencies.join(", ")})...`;
+      spinner.stop();
+      console.log(
+        chalk.cyan(
+          `\n📦 Installing dependencies (${feature.dependencies.join(", ")})...`,
+        ),
+      );
       execSync(`npm install ${feature.dependencies.join(" ")}`, {
         stdio: "inherit",
       });
     }
     if (feature.devDependencies && feature.devDependencies.length > 0) {
+      spinner.stop();
+      console.log(
+        chalk.cyan(
+          `\n📦 Installing devDependencies (${feature.devDependencies.join(", ")})...`,
+        ),
+      );
       execSync(`npm install --save-dev ${feature.devDependencies.join(" ")}`, {
         stdio: "inherit",
       });
@@ -81,6 +92,7 @@ export async function addFeature(featureName: string) {
     for (const file of feature.files) {
       const targetRelative = resolveTargetPath(file.path, feature.slug);
       const targetAbsolute = path.join(projectRoot, targetRelative);
+
       // Handle schema.prisma merge
       if (
         targetRelative === "prisma/schema.prisma" &&
@@ -115,7 +127,7 @@ export async function addFeature(featureName: string) {
       createdCount++;
     }
 
-    // 4. Prisma generate + migrate (only if feature has prisma files)
+    // 4. Prisma db push + generate (only if feature has prisma files)
     if (hasPrismaFiles(feature.files)) {
       // Ensure .env exists
       const envPath = path.join(projectRoot, ".env");
@@ -124,18 +136,6 @@ export async function addFeature(featureName: string) {
         console.log(chalk.yellow("  ⚠  .env created — add your DATABASE_URL"));
       }
 
-      // prisma generate
-      try {
-        spinner.text = "Running prisma generate...";
-        execSync("npx prisma generate", { stdio: "inherit" });
-      } catch {
-        console.log(chalk.yellow("\n⚠  prisma generate failed"));
-        console.log(
-          chalk.gray(
-            "   Add DATABASE_URL to .env then run: npx prisma generate",
-          ),
-        );
-      }
       // Add /generated to .gitignore
       const gitignorePath = path.join(projectRoot, ".gitignore");
       if (fs.existsSync(gitignorePath)) {
@@ -149,39 +149,43 @@ export async function addFeature(featureName: string) {
         }
       }
 
-      // prisma migrate
       const envContent = fs.readFileSync(envPath, "utf-8");
       const hasDbUrl =
         envContent.includes("DATABASE_URL=") &&
         !envContent.includes("DATABASE_URL=\n");
 
       if (hasDbUrl) {
+        // Step 1: db push — create tables in DB
         try {
-          spinner.text = "Running prisma migrate...";
-          execSync(`npx prisma migrate dev --name add_${featureName}`, {
-            stdio: "inherit",
-          });
+          spinner.text = "Running prisma db push...";
+          execSync(`npx prisma db push`, { stdio: "inherit" });
         } catch {
           console.log(
             chalk.yellow(
-              "\n⚠  Auto-migration failed (possible DB drift or existing schema)",
+              "\n⚠  prisma db push failed (possible DB drift or connection issue)",
             ),
           );
-          console.log(
-            chalk.gray(
-              `   Run manually: npx prisma migrate dev --name add_${featureName}`,
-            ),
-          );
+          console.log(chalk.gray(`   Run manually: npx prisma db push`));
+        }
+
+        // Step 2: generate — generate typed client into /generated
+        try {
+          spinner.text = "Running prisma generate...";
+          execSync("npx prisma generate", { stdio: "inherit" });
+        } catch {
+          console.log(chalk.yellow("\n⚠  prisma generate failed"));
+          console.log(chalk.gray("   Run manually: npx prisma generate"));
         }
       } else {
         console.log(chalk.yellow("\n⚠  DATABASE_URL is empty in .env"));
         console.log(
           chalk.gray(
-            `   Add it, then run: npx prisma migrate dev --name add_${featureName}`,
+            `   Add it, then run: npx prisma db push && npx prisma generate`,
           ),
         );
       }
     }
+
     // 5. Done
     spinner.succeed(
       chalk.green(
