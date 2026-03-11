@@ -15,6 +15,7 @@ interface FeatureData {
   name: string;
   description: string;
   dependencies: string[];
+  devDependencies?: string[];
   postInstall: string[];
   files: FeatureFile[];
 }
@@ -63,6 +64,11 @@ export async function addFeature(featureName: string) {
     if (feature.dependencies.length > 0) {
       spinner.text = `Installing dependencies (${feature.dependencies.join(", ")})...`;
       execSync(`npm install ${feature.dependencies.join(" ")}`, {
+        stdio: "inherit",
+      });
+    }
+    if (feature.devDependencies && feature.devDependencies.length > 0) {
+      execSync(`npm install --save-dev ${feature.devDependencies.join(" ")}`, {
         stdio: "inherit",
       });
     }
