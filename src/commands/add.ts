@@ -111,14 +111,31 @@ export async function addFeature(featureName: string) {
 
     // 4. Prisma generate + migrate (only if feature has prisma files)
     if (hasPrismaFiles(feature.files)) {
-      spinner.text = "Running prisma generate...";
-      execSync("npx prisma generate", { stdio: "inherit" });
-
+      // Ensure .env exists
       const envPath = path.join(projectRoot, ".env");
-      const envContent = fs.existsSync(envPath)
-        ? fs.readFileSync(envPath, "utf-8")
-        : "";
-      const hasDbUrl = envContent.includes("DATABASE_URL");
+      if (!fs.existsSync(envPath)) {
+        fs.writeFileSync(envPath, "DATABASE_URL=\n", "utf-8");
+        console.log(chalk.yellow("  ⚠  .env created — add your DATABASE_URL"));
+      }
+
+      // prisma generate
+      try {
+        spinner.text = "Running prisma generate...";
+        execSync("npx prisma generate", { stdio: "inherit" });
+      } catch {
+        console.log(chalk.yellow("\n⚠  prisma generate failed"));
+        console.log(
+          chalk.gray(
+            "   Add DATABASE_URL to .env then run: npx prisma generate",
+          ),
+        );
+      }
+
+      // prisma migrate
+      const envContent = fs.readFileSync(envPath, "utf-8");
+      const hasDbUrl =
+        envContent.includes("DATABASE_URL=") &&
+        !envContent.includes("DATABASE_URL=\n");
 
       if (hasDbUrl) {
         try {
@@ -139,7 +156,7 @@ export async function addFeature(featureName: string) {
           );
         }
       } else {
-        console.log(chalk.yellow("\n⚠  DATABASE_URL not found in .env"));
+        console.log(chalk.yellow("\n⚠  DATABASE_URL is empty in .env"));
         console.log(
           chalk.gray(
             `   Add it, then run: npx prisma migrate dev --name add_${featureName}`,
@@ -147,7 +164,6 @@ export async function addFeature(featureName: string) {
         );
       }
     }
-
     // 5. Done
     spinner.succeed(
       chalk.green(
