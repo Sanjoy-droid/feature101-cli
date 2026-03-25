@@ -15,6 +15,7 @@ interface FeatureData {
   name: string;
   description: string;
   dependencies: string[];
+  shadcnComponents?: string[];
   devDependencies?: string[];
   postInstall: string[];
   files: FeatureFile[];
@@ -83,8 +84,33 @@ export async function addFeature(featureName: string) {
         stdio: "inherit",
       });
     }
-
-    // 3. Write files to project
+    // 3. Install shadcn components if needed
+    if (feature.shadcnComponents && feature.shadcnComponents.length > 0) {
+      for (const component of feature.shadcnComponents) {
+        const componentPath = path.join(
+          projectRoot,
+          "components/ui",
+          `${component}.tsx`,
+        );
+        if (!fs.existsSync(componentPath)) {
+          console.log(chalk.cyan(`\n🎨 Adding UI component: ${component}...`));
+          try {
+            execSync(`npx shadcn@latest add ${component}`, {
+              stdio: "inherit",
+              cwd: projectRoot,
+            });
+          } catch {
+            console.log(
+              chalk.yellow(`\n⚠  Failed to add ${component} automatically`),
+            );
+            console.log(
+              chalk.gray(`   Run manually: npx shadcn@latest add ${component}`),
+            );
+          }
+        }
+      }
+    }
+    // 4. Write files to project
     spinner.text = "Creating files...";
     let createdCount = 0;
     let skippedCount = 0;
@@ -135,7 +161,7 @@ export async function addFeature(featureName: string) {
       createdCount++;
     }
 
-    // 4. Prisma db push + generate (only if feature has prisma files)
+    // 5. Prisma db push + generate (only if feature has prisma files)
     if (hasPrismaFiles(feature.files)) {
       // Ensure .env exists
       const envPath = path.join(projectRoot, ".env");
@@ -194,7 +220,7 @@ export async function addFeature(featureName: string) {
       }
     }
 
-    // 5. Done
+    // 6. Done
     spinner.succeed(
       chalk.green(
         `${feature.name} added! (${createdCount} files created${skippedCount > 0 ? `, ${skippedCount} skipped` : ""})`,
