@@ -174,35 +174,34 @@ export async function addFeature(featureName: string) {
         envContent.includes("DATABASE_URL=") &&
         !envContent.includes("DATABASE_URL=\n");
 
+      // generate — always run, doesn't need DATABASE_URL
+      try {
+        spinner.text = "Running prisma generate...";
+        execSync("npx prisma generate", {
+          stdio: "inherit",
+          env: {
+            ...process.env,
+            DATABASE_URL:
+              process.env.DATABASE_URL ||
+              "postgresql://placeholder:placeholder@localhost:5432/placeholder",
+          },
+        });
+      } catch {
+        console.log(chalk.yellow("\n⚠  prisma generate failed"));
+        console.log(chalk.gray("   Run manually: npx prisma generate"));
+      }
       if (hasDbUrl) {
-        // Step 1: db push — create tables in DB
+        // db push — create tables in DB (runs only if DATABASE_URL is set)
         try {
           spinner.text = "Running prisma db push...";
           execSync(`npx prisma db push`, { stdio: "inherit" });
         } catch {
-          console.log(
-            chalk.yellow(
-              "\n⚠  prisma db push failed (possible DB drift or connection issue)",
-            ),
-          );
+          console.log(chalk.yellow("\n⚠  prisma db push failed"));
           console.log(chalk.gray(`   Run manually: npx prisma db push`));
-        }
-
-        // Step 2: generate — generate typed client into /generated
-        try {
-          spinner.text = "Running prisma generate...";
-          execSync("npx prisma generate", { stdio: "inherit" });
-        } catch {
-          console.log(chalk.yellow("\n⚠  prisma generate failed"));
-          console.log(chalk.gray("   Run manually: npx prisma generate"));
         }
       } else {
         console.log(chalk.yellow("\n⚠  DATABASE_URL is empty in .env"));
-        console.log(
-          chalk.gray(
-            `   Add it, then run: npx prisma db push && npx prisma generate`,
-          ),
-        );
+        console.log(chalk.gray(`   Add it, then run: npx prisma db push`));
       }
     }
 
