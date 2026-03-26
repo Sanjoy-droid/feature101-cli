@@ -21,7 +21,7 @@ interface FeatureData {
   files: FeatureFile[];
 }
 
-const ROOT_LEVEL_PREFIXES = ["lib/", "types/", "prisma/", "prisma.config.ts"];
+const ROOT_LEVEL_PREFIXES = ["lib/", "prisma/", "prisma.config.ts"];
 
 function resolveTargetPath(filePath: string, slug: string): string {
   const isShared = ROOT_LEVEL_PREFIXES.some((prefix) =>
@@ -87,27 +87,13 @@ export async function addFeature(featureName: string) {
     // 3. Install shadcn components if needed
     if (feature.shadcnComponents && feature.shadcnComponents.length > 0) {
       for (const component of feature.shadcnComponents) {
-        const componentPath = path.join(
-          projectRoot,
-          "components/ui",
-          `${component}.tsx`,
+        console.log(
+          chalk.cyan(`\n🎨 Adding shadcn component: ${component}...`),
         );
-        if (!fs.existsSync(componentPath)) {
-          console.log(chalk.cyan(`\n🎨 Adding UI component: ${component}...`));
-          try {
-            execSync(`npx shadcn@latest add ${component}`, {
-              stdio: "inherit",
-              cwd: projectRoot,
-            });
-          } catch {
-            console.log(
-              chalk.yellow(`\n⚠  Failed to add ${component} automatically`),
-            );
-            console.log(
-              chalk.gray(`   Run manually: npx shadcn@latest add ${component}`),
-            );
-          }
-        }
+        execSync(`npx shadcn@latest add ${component}`, {
+          stdio: "inherit",
+          cwd: projectRoot,
+        });
       }
     }
     // 4. Write files to project
