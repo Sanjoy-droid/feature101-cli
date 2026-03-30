@@ -200,8 +200,25 @@ export async function addFeature(featureName: string) {
           console.log(chalk.gray(`   Run manually: npx prisma db push`));
         }
       } else {
-        console.log(chalk.yellow("\n⚠  DATABASE_URL is empty in .env"));
-        console.log(chalk.gray(`   Add it, then run: npx prisma db push`));
+        console.log(chalk.red.bold("\n  ✗ DATABASE_URL is not set\n"));
+        console.log(
+          chalk.white("  Your Prisma client was generated but the Follow"),
+        );
+        console.log(
+          chalk.white(
+            `  The ${feature.name} table doesn't exist in your DB yet.\n`,
+          ),
+        );
+        console.log(
+          chalk.cyan.bold("  Required steps before your app will work:"),
+        );
+        console.log(chalk.white("  1. Add your database URL to .env:"));
+        console.log(chalk.gray("     DATABASE_URL=postgresql://...\n"));
+        console.log(chalk.white("  2. Run:"));
+        console.log(chalk.green.bold("     npx prisma db push\n"));
+        console.log(
+          chalk.red("  Skip this → runtime crash: table does not exist.\n"),
+        );
       }
     }
 
