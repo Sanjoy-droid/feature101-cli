@@ -1,9 +1,11 @@
+// feature101-cli/src/commands/add.ts
+
 import fs from "fs-extra";
 import path from "path";
 import chalk from "chalk";
 import ora from "ora";
 import { execSync } from "child_process";
-import { getCurrentDir, BASE_URL } from "../utils/helpers.js";
+import { getCurrentDir, BASE_URL, getLicenseKey } from "../utils/helpers.js";
 
 interface FeatureFile {
   path: string;
@@ -19,6 +21,11 @@ interface FeatureData {
   devDependencies?: string[];
   postInstall: string[];
   files: FeatureFile[];
+}
+
+interface FeatureErrorResponse {
+  error: string;
+  upgrade?: string;
 }
 
 const ROOT_LEVEL_PREFIXES = ["lib/", "prisma/", "prisma.config.ts"];
@@ -40,11 +47,39 @@ export async function addFeature(featureName: string) {
   const spinner = ora(`Fetching ${featureName}...`).start();
 
   try {
+    // Read license key from user's .env (silent — free features just won't send it)
+    const key = getLicenseKey();
+
+    // Build request headers
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (key) {
+      headers["x-feature101-key"] = key;
+    }
+
     // 1. Fetch from feature101.xyz
-    const response = await fetch(`${BASE_URL}/api/features/${featureName}`);
+    const response = await fetch(`${BASE_URL}/api/features/${featureName}`, {
+      headers,
+    });
+
     if (!response.ok) {
       spinner.fail(chalk.red(`Feature "${featureName}" not found!`));
-      if (response.status === 404) {
+
+      if (response.status === 403) {
+        const body = (await response.json()) as FeatureErrorResponse;
+        console.log(chalk.yellow(`\n${body.error}`));
+        console.log(
+          chalk.cyan(
+            `\n  Get Pro access → ${chalk.bold("https://feature101.xyz/pricing")}`,
+          ),
+        );
+        console.log(
+          chalk.gray(
+            `\n  Already have a key? Add it to your .env:\n  FEATURE101_KEY=feat101_...`,
+          ),
+        );
+      } else if (response.status === 404) {
         console.log(
           chalk.yellow(
             `\nBrowse available features → ${chalk.cyan("https://feature101.xyz/features")}`,
@@ -84,6 +119,7 @@ export async function addFeature(featureName: string) {
         stdio: "inherit",
       });
     }
+
     // 3. Install shadcn components if needed
     if (feature.shadcnComponents && feature.shadcnComponents.length > 0) {
       for (const component of feature.shadcnComponents) {
@@ -96,6 +132,7 @@ export async function addFeature(featureName: string) {
         });
       }
     }
+
     // 4. Write files to project
     spinner.text = "Creating files...";
     let createdCount = 0;
@@ -112,7 +149,6 @@ export async function addFeature(featureName: string) {
       ) {
         const existing = fs.readFileSync(targetAbsolute, "utf-8");
         if (!existing.includes(`model ${feature.name}`)) {
-          // Extract only the model block(s) from the incoming schema
           const modelBlocks =
             file.content.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
           if (modelBlocks.length > 0) {
@@ -190,8 +226,9 @@ export async function addFeature(featureName: string) {
         console.log(chalk.yellow("\n⚠  prisma generate failed"));
         console.log(chalk.gray("   Run manually: npx prisma generate"));
       }
+
       if (hasDbUrl) {
-        // db push — create tables in DB (runs only if DATABASE_URL is set)
+        // db push — only runs if DATABASE_URL is set
         try {
           spinner.text = "Running prisma db push...";
           execSync(`npx prisma db push`, { stdio: "inherit" });
