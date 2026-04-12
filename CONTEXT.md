@@ -4,40 +4,29 @@
 
 A **shadcn/ui-inspired CLI tool for full-stack features** — not UI components. Developers run one command and get a complete, production-ready vertical slice dropped into their Next.js project. They own every line of code — nothing is a black-box runtime dependency.
 
-**Tagline:** "Ship features, not boilerplate."
+**Tagline:** "Full-stack features. Copy. Paste. Ship."
 
 ---
 
 ## Core Philosophy
 
 - **You own the code** — files are copied in, not installed as a package
-
 - **Zero magic** — no hidden abstractions, every line is readable and editable
-
 - **shadcn/ui native** — features are built on shadcn/ui components; CLI installs them automatically
-
 - **DB-agnostic** — Prisma handles the ORM layer; user brings their own database (PostgreSQL, MySQL, SQLite, etc.)
-
 - **Full vertical slice** — every primitive ships: Component + Hook + Zustand Store + Server Action + Prisma Model + Types
-
-- **One command → ship** — from zero to working feature in \~30 seconds
+- **One command → ship** — from zero to working feature in ~30 seconds
 
 ---
 
 ## Tech Stack (for generated primitives)
 
 - **Next.js 14+** (App Router)
-
 - **TypeScript**
-
 - **Zustand** — client state + optimistic updates
-
 - **Prisma** — DB-agnostic ORM
-
 - **Server Actions** — mutations (`"use server"`)
-
 - **shadcn/ui** — UI primitives, auto-installed per feature
-
 - **lucide-react** — icons
 
 ---
@@ -93,16 +82,16 @@ npx feature101@latest add follow
     "Ensure DATABASE_URL is set in your .env file",
     "Run: npx prisma db push",
     "Import: import { FollowButton } from '@/features/follow'",
-    "Usage: <FollowButton currentUserId=\"user_123\" targetUserId=\"user_xyz\" />"
+    "Usage: <FollowButton currentUserId=\"user_123\" targetUserId=\"user_xyz\" initialIsFollowing={false} initialFollowerCount={23} showCount={true} />"
   ]
 }
 ```
 
-### Generated File Structure (9 files)
+### Generated File Structure (10 files)
 
 ```
 features/follow/
-├── index.ts                  # barrel — exports FollowButton
+├── index.ts                  # barrel — exports FollowButton (and hook + types for composability)
 ├── follow.actions.ts         # "use server" — Prisma queries (toggleFollow, getFollowStats)
 ├── follow.hooks.tsx          # "use client" — optimistic update logic
 ├── follow.store.ts           # "use client" — Zustand store
@@ -149,15 +138,62 @@ npx prisma db push
 
 Each primitive is a complete vertical slice — from UI down to the database.
 
-| Layer         | File                          | Directive      |
-| ------------- | ----------------------------- | -------------- |
-| Component     | `components/FollowButton.tsx` | `"use client"` |
-| Hook          | `follow.hooks.tsx`            | `"use client"` |
-| Zustand Store | `follow.store.ts`             | `"use client"` |
-| Server Action | `follow.actions.ts`           | `"use server"` |
-| Prisma Model  | `prisma/schema.prisma`        | —              |
-| Types         | `follow.types.ts`             | —              |
-| Barrel        | `index.ts`                    | —              |
+| Layer         | File naming convention        | Example (`follow`)            | Directive      |
+| ------------- | ----------------------------- | ----------------------------- | -------------- |
+| Component     | `components/[Slug]Button.tsx` | `components/FollowButton.tsx` | `"use client"` |
+| Hook          | `[slug].hooks.tsx`            | `follow.hooks.tsx`            | `"use client"` |
+| Zustand Store | `[slug].store.ts`             | `follow.store.ts`             | `"use client"` |
+| Server Action | `[slug].actions.ts`           | `follow.actions.ts`           | `"use server"` |
+| Prisma Model  | `prisma/schema.prisma`        | merged block                  | —              |
+| Types         | `[slug].types.ts`             | `follow.types.ts`             | —              |
+| Barrel        | `index.ts`                    | `index.ts`                    | —              |
+
+---
+
+## Conventions Every Feature Must Follow
+
+### Store shape
+
+Every Zustand store must expose this base interface:
+
+```ts
+interface [Slug]State {
+  isLoading: boolean;
+  error: string | null;
+  // feature-specific state below
+}
+```
+
+### Hook shape
+
+Every hook must handle optimistic updates: apply the local state change immediately, call the Server Action, and roll back on failure.
+
+### Barrel exports
+
+`index.ts` must export:
+
+1. The main component (e.g. `FollowButton`) — for most users
+2. The hook (e.g. `useFollow`) — for users building custom UI
+3. All types from `[slug].types.ts` — for TypeScript consumers
+
+```ts
+export { FollowButton } from "./components/FollowButton";
+export { useFollow } from "./follow.hooks";
+export type { FollowState, FollowStats } from "./follow.types";
+```
+
+---
+
+## CLI Conflict Handling
+
+These rules apply when a file already exists in the user's project:
+
+| File                   | Strategy                                                              |
+| ---------------------- | --------------------------------------------------------------------- |
+| `lib/prisma.ts`        | Skip if exists — never overwrite the Prisma singleton                 |
+| `prisma/schema.prisma` | Merge — append the new model block; skip if model name already exists |
+| `prisma.config.ts`     | Skip if exists                                                        |
+| `features/[slug]/**`   | Prompt user — overwrite or skip (never silent overwrite)              |
 
 ---
 
@@ -177,10 +213,10 @@ Planned components across the registry: `button`, `badge`, `avatar`, `dialog`, `
 
 ### Live (2)
 
-| Slug     | Category   | Status  |
-| -------- | ---------- | ------- |
-| `like`   | Engagement | ✅ Live |
-| `follow` | Engagement | ✅ Live |
+| Slug     | Category   | Key difference from `follow`                        | Status  |
+| -------- | ---------- | --------------------------------------------------- | ------- |
+| `like`   | Engagement | Single boolean toggle, no count relationship needed | ✅ Live |
+| `follow` | Engagement | Bidirectional relationship, exposes follower count  | ✅ Live |
 
 ---
 
@@ -201,21 +237,15 @@ Planned components across the registry: `button`, `badge`, `avatar`, `dialog`, `
 ## Target Audience
 
 - Next.js developers who ship fast
-
 - Indie hackers, startup engineers, freelancers
-
 - Anyone tired of rebuilding the same patterns from scratch on every project
 
 ---
 
 ## Key Metrics (per feature)
 
-- \~8 files generated
-
-- \~250 lines of production code
-
-- \~2 hours of boilerplate saved
-
-- \~30 seconds from zero to working
-
-- 0 runtime dependencies added to bundle
+- ~10 files generated
+- ~250 lines of production code
+- ~2 hours of boilerplate saved
+- ~30 seconds from zero to working
+- No new black-box abstractions — all generated code is yours to read and edit
