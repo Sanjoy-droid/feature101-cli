@@ -239,7 +239,9 @@ export async function addFeature(featureName: string) {
       } else {
         console.log(chalk.red.bold("\n  ✗ DATABASE_URL is not set\n"));
         console.log(
-          chalk.white("  Your Prisma client was generated but the Follow"),
+          chalk.white(
+            "  Your Prisma client was generated but the schema hasn't been pushed yet.",
+          ),
         );
         console.log(
           chalk.white(
