@@ -183,7 +183,7 @@ export async function addFeature(featureName: string) {
       createdCount++;
     }
 
-    // 5. Prisma db push + generate (only if feature has prisma files)
+    // 5. Prisma sync (only if feature has prisma files)
     if (hasPrismaFiles(feature.files)) {
       // Ensure .env exists
       const envPath = path.join(projectRoot, ".env");
@@ -205,14 +205,25 @@ export async function addFeature(featureName: string) {
         }
       }
 
+      // Detect user's prisma setup
+      const hasMigrationsFolder = fs.existsSync(
+        path.join(projectRoot, "prisma/migrations"),
+      );
       const envContent = fs.readFileSync(envPath, "utf-8");
       const hasDbUrl =
         envContent.includes("DATABASE_URL=") &&
         !envContent.includes("DATABASE_URL=\n");
 
-      // generate — always run, doesn't need DATABASE_URL
+      // The command we'll run (or tell the user to run) depends on their setup.
+      // Always migrate dev — sets users up on the proper workflow from day one.
+      const syncCommand = hasMigrationsFolder
+        ? `npx prisma migrate dev --name add_${feature.slug}` // existing project
+        : `npx prisma migrate dev --name init`; // fresh project
+
+      // Always generate the client first — needs DATABASE_URL present so
+      // env() in prisma.config.ts doesn't throw, but never actually connects
       try {
-        spinner.text = "Running prisma generate...";
+        console.log(chalk.cyan("\n⚙️  Generating Prisma client..."));
         execSync("npx prisma generate", {
           stdio: "inherit",
           env: {
@@ -228,33 +239,25 @@ export async function addFeature(featureName: string) {
       }
 
       if (hasDbUrl) {
-        // db push — only runs if DATABASE_URL is set
+        // DATABASE_URL is set — run sync automatically
         try {
-          spinner.text = "Running prisma db push...";
-          execSync(`npx prisma db push`, { stdio: "inherit" });
+          console.log(
+            chalk.cyan(
+              `\n🗄️  Syncing database${hasMigrationsFolder ? " (migrations detected)" : ""}...`,
+            ),
+          );
+          execSync(syncCommand, { stdio: "inherit" });
         } catch {
-          console.log(chalk.yellow("\n⚠  prisma db push failed"));
-          console.log(chalk.gray(`   Run manually: npx prisma db push`));
+          console.log(chalk.yellow(`\n⚠  Database sync failed`));
+          console.log(chalk.gray(`   Run manually: ${syncCommand}`));
         }
       } else {
+        // DATABASE_URL missing — tell user exactly what to do
         console.log(chalk.red.bold("\n  ✗ DATABASE_URL is not set\n"));
         console.log(
-          chalk.white(
-            "  Your Prisma client was generated but the schema hasn't been pushed yet.",
-          ),
+          chalk.white("  Add your database URL to .env, then run:\n"),
         );
-        console.log(
-          chalk.white(
-            `  The ${feature.name} table doesn't exist in your DB yet.\n`,
-          ),
-        );
-        console.log(
-          chalk.cyan.bold("  Required steps before your app will work:"),
-        );
-        console.log(chalk.white("  1. Add your database URL to .env:"));
-        console.log(chalk.gray("     DATABASE_URL=postgresql://...\n"));
-        console.log(chalk.white("  2. Run:"));
-        console.log(chalk.green.bold("     npx prisma db push\n"));
+        console.log(chalk.green.bold(`     ${syncCommand}\n`));
         console.log(
           chalk.red("  Skip this → runtime crash: table does not exist.\n"),
         );
