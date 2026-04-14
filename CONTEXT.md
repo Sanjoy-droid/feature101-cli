@@ -164,11 +164,27 @@ import { FollowButton } from "@/features/follow";
 
 ### Database Note
 
-The CLI runs `prisma db push` automatically if `DATABASE_URL` is set at install time. If not set, add it to `.env` and run manually:
+The CLI always runs `npx prisma generate` automatically after install (using a placeholder `DATABASE_URL` if yours isn't set yet).
 
-```bash
-npx prisma db push
-```
+For the database sync, the CLI detects your setup and runs the appropriate command:
+
+| Situation                                     | Command run automatically                  |
+| --------------------------------------------- | ------------------------------------------ |
+| Fresh project (no `prisma/migrations` folder) | `npx prisma migrate dev --name init`       |
+| Existing project (migrations folder detected) | `npx prisma migrate dev --name add_follow` |
+
+Both commands require `DATABASE_URL` to be set in `.env`. If it's missing, the CLI will skip the sync and tell you exactly what to run manually:
+
+# Fresh project
+
+npx prisma migrate dev --name init
+
+# Existing project
+
+npx prisma migrate dev --name add_follow
+​```
+
+> ⚠️ Skipping this will cause a runtime crash: `table does not exist`.
 
 ---
 
