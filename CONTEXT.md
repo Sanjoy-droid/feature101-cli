@@ -47,11 +47,12 @@ A **shadcn/ui-inspired CLI tool for full-stack features** — not UI components.
 ## FeatureConfig Schema
 
 ```typescript
-interface FeatureConfig {
+export interface FeatureConfig {
   slug: string; // e.g. "follow"
   name: string; // e.g. "Follow"
   description: string; // short description shown in registry
-  category: string; // e.g. "engagement", "ecommerce", "booking"
+  category: Category | string; // e.g. "engagement", "ecommerce", "booking"
+  premium?: boolean; // gates feature behind a license key
   dependencies?: string[]; // npm runtime deps
   devDependencies?: string[]; // npm dev deps
   shadcnComponents?: string[]; // shadcn/ui components auto-installed
