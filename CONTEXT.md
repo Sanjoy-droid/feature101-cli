@@ -66,14 +66,22 @@ export interface FeatureConfig {
 
 ## Registry JSON Format
 
-When a user runs `npx feature101@latest add &lt;slug&gt;`, the CLI resolves a registry JSON entry for that feature. This is the canonical format — it contains everything needed to scaffold the feature: metadata, deps, and the full inlined content of every file to be written.
+> **For AI collaborators:** The registry JSON below is the CLI's internal packaging format — it is **not** what you should produce. When asked to build a feature, produce the **actual source files** (`.ts`, `.tsx`, `.prisma`, etc.) as individual files. The registry JSON wrapping is handled separately by the CLI pipeline.
 
-```
+When a user runs `npx feature101@latest add <slug>`, the CLI resolves a registry JSON entry for that feature. This is the canonical format — it contains everything needed to scaffold the feature: metadata, deps, and the full inlined content of every file to be written.
+
+```json
 {
   "slug": "follow",
   "name": "Follow",
   "description": "Add follow/unfollow functionality to user profiles.",
-  "dependencies": ["@prisma/client", "@prisma/adapter-pg", "pg", "dotenv", "zustand"],
+  "dependencies": [
+    "@prisma/client",
+    "@prisma/adapter-pg",
+    "pg",
+    "dotenv",
+    "zustand"
+  ],
   "devDependencies": ["prisma", "@types/pg"],
   "shadcnComponents": ["button"],
   "postInstall": [
@@ -83,14 +91,14 @@ When a user runs `npx feature101@latest add &lt;slug&gt;`, the CLI resolves a re
   ],
   "files": [
     { "path": "components/FollowButton.tsx", "content": "..." },
-    { "path": "follow.actions.ts",           "content": "..." },
-    { "path": "follow.hooks.tsx",            "content": "..." },
-    { "path": "follow.store.ts",             "content": "..." },
-    { "path": "follow.types.ts",             "content": "..." },
-    { "path": "index.ts",                    "content": "..." },
-    { "path": "lib/prisma.ts",               "content": "..." },
-    { "path": "prisma/schema.prisma",        "content": "..." },
-    { "path": "prisma.config.ts",            "content": "..." }
+    { "path": "follow.actions.ts", "content": "..." },
+    { "path": "follow.hooks.tsx", "content": "..." },
+    { "path": "follow.store.ts", "content": "..." },
+    { "path": "follow.types.ts", "content": "..." },
+    { "path": "index.ts", "content": "..." },
+    { "path": "lib/prisma.ts", "content": "..." },
+    { "path": "prisma/schema.prisma", "content": "..." },
+    { "path": "prisma.config.ts", "content": "..." }
   ]
 }
 ```
@@ -115,7 +123,7 @@ Key points about the `files` array:
 npx feature101@latest add follow
 ```
 
-### Generated File Structure (9 files)
+### Generated File Structure
 
 ```
 features/follow/
@@ -136,6 +144,8 @@ prisma/
 prisma.config.ts              # Prisma config using dotenv/config + env()
 ```
 
+> **Note:** The file count above is specific to `follow`. Each feature ships however many files it actually needs — don't treat the count as a hard rule.
+
 ### Usage After Install
 
 ```tsx
@@ -153,15 +163,15 @@ import { FollowButton } from "@/features/follow";
 
 ### Props
 
-| Prop                   | Type                                | Required | Description                              |
-| ---------------------- | ----------------------------------- | -------- | ---------------------------------------- |
-| `currentUserId`        | `string`                            | ✅       | ID of the user clicking follow           |
-| `targetUserId`         | `string`                            | ✅       | ID of the user being followed            |
-| `initialIsFollowing`   | `boolean`                           | —        | Start as already following               |
-| `initialFollowerCount` | `number`                            | —        | Starting follower count                  |
-| `showCount`            | `boolean`                           | —        | Display follower count next to button    |
-| `className`            | `string`                            | —        | Custom CSS classes                       |
-| `onFollowChange`       | `(isFollowing: boolean) =&gt; void` | —        | Callback fired when follow state changes |
+| Prop                   | Type                             | Required | Description                              |
+| ---------------------- | -------------------------------- | -------- | ---------------------------------------- |
+| `currentUserId`        | `string`                         | ✅       | ID of the user clicking follow           |
+| `targetUserId`         | `string`                         | ✅       | ID of the user being followed            |
+| `initialIsFollowing`   | `boolean`                        | —        | Start as already following               |
+| `initialFollowerCount` | `number`                         | —        | Starting follower count                  |
+| `showCount`            | `boolean`                        | —        | Display follower count next to button    |
+| `className`            | `string`                         | —        | Custom CSS classes                       |
+| `onFollowChange`       | `(isFollowing: boolean) => void` | —        | Callback fired when follow state changes |
 
 ### Database Note
 
@@ -176,14 +186,13 @@ For the database sync, the CLI detects your setup and runs the appropriate comma
 
 Both commands require `DATABASE_URL` to be set in `.env`. If it's missing, the CLI will skip the sync and tell you exactly what to run manually:
 
+```bash
 # Fresh project
-
 npx prisma migrate dev --name init
 
 # Existing project
-
 npx prisma migrate dev --name add_follow
-​```
+```
 
 > ⚠️ Skipping this will cause a runtime crash: `table does not exist`.
 
@@ -193,15 +202,17 @@ npx prisma migrate dev --name add_follow
 
 Each primitive is a complete vertical slice — from UI down to the database.
 
-| Layer         | File naming convention        | Example (`follow`)            | Directive      |
-| ------------- | ----------------------------- | ----------------------------- | -------------- |
-| Component     | `components/[Slug]Button.tsx` | `components/FollowButton.tsx` | `"use client"` |
-| Hook          | `[slug].hooks.tsx`            | `follow.hooks.tsx`            | `"use client"` |
-| Zustand Store | `[slug].store.ts`             | `follow.store.ts`             | `"use client"` |
-| Server Action | `[slug].actions.ts`           | `follow.actions.ts`           | `"use server"` |
-| Prisma Model  | `prisma/schema.prisma`        | merged block                  | —              |
-| Types         | `[slug].types.ts`             | `follow.types.ts`             | —              |
-| Barrel        | `index.ts`                    | `index.ts`                    | —              |
+| Layer         | File naming convention  | Example (`follow`)            | Directive      |
+| ------------- | ----------------------- | ----------------------------- | -------------- |
+| Component     | `components/[Name].tsx` | `components/FollowButton.tsx` | `"use client"` |
+| Hook          | `[slug].hooks.tsx`      | `follow.hooks.tsx`            | `"use client"` |
+| Zustand Store | `[slug].store.ts`       | `follow.store.ts`             | `"use client"` |
+| Server Action | `[slug].actions.ts`     | `follow.actions.ts`           | `"use server"` |
+| Prisma Model  | `prisma/schema.prisma`  | merged block                  | —              |
+| Types         | `[slug].types.ts`       | `follow.types.ts`             | —              |
+| Barrel        | `index.ts`              | `index.ts`                    | —              |
+
+Not every feature needs every layer. Add only what the feature actually requires.
 
 ---
 
@@ -227,14 +238,10 @@ Every hook must handle optimistic updates: apply the local state change immediat
 
 `index.ts` must export:
 
-1. The main component (e.g. `FollowButton`) — for most users
-
-2. The hook (e.g. `useFollow`) — for users building custom UI
-
+1. The main component — for most users
+2. The hook — for users building custom UI
 3. Actions — for users who need raw server functions
-
 4. The store — for advanced use cases
-
 5. All types from `[slug].types.ts` — for TypeScript consumers
 
 ```typescript
@@ -311,21 +318,15 @@ Planned components across the registry: `button`, `badge`, `avatar`, `dialog`, `
 ## Target Audience
 
 - Next.js developers who ship fast
-
 - Indie hackers, startup engineers, freelancers
-
 - Anyone tired of rebuilding the same patterns from scratch on every project
 
 ---
 
 ## Key Metrics (per feature)
 
-- \~9 files generated
-
+- Files generated: as many as the feature needs, no more
 - \~250 lines of production code
-
 - \~2 hours of boilerplate saved
-
 - \~30 seconds from zero to working
-
 - No new black-box abstractions — all generated code is yours to read and edit
