@@ -122,15 +122,16 @@ export async function addFeature(featureName: string) {
 
     // 3. Install shadcn components if needed
     if (feature.shadcnComponents && feature.shadcnComponents.length > 0) {
-      for (const component of feature.shadcnComponents) {
-        console.log(
-          chalk.cyan(`\n🎨 Adding shadcn component: ${component}...`),
-        );
-        execSync(`npx shadcn@latest add ${component}`, {
-          stdio: "inherit",
-          cwd: projectRoot,
-        });
-      }
+      const components = feature.shadcnComponents.join(" ");
+      console.log(
+        chalk.cyan(
+          `\n🎨 Installing required shadcn components (${components})...`,
+        ),
+      );
+      execSync(`npx shadcn@latest add ${components}`, {
+        stdio: "inherit",
+        cwd: projectRoot,
+      });
     }
 
     // 4. Write files to project
