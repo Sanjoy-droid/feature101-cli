@@ -148,22 +148,27 @@ export async function addFeature(featureName: string) {
         fs.existsSync(targetAbsolute)
       ) {
         const existing = fs.readFileSync(targetAbsolute, "utf-8");
-        if (!existing.includes(`model ${feature.name}`)) {
-          const modelBlocks =
-            file.content.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
-          if (modelBlocks.length > 0) {
-            fs.appendFileSync(
-              targetAbsolute,
-              "\n" + modelBlocks.join("\n\n") + "\n",
+        const modelBlocks =
+          file.content.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
+
+        for (const block of modelBlocks) {
+          const modelNameMatch = block.match(/model\s+(\w+)\s*\{/);
+          if (!modelNameMatch) continue;
+
+          const modelName = modelNameMatch[1];
+
+          if (existing.includes(`model ${modelName}`)) {
+            console.log(
+              chalk.yellow(
+                `  ⚠  model ${modelName} already in schema.prisma, skipping`,
+              ),
             );
-            console.log(chalk.green(`  ✓ prisma/schema.prisma (model merged)`));
+          } else {
+            fs.appendFileSync(targetAbsolute, "\n" + block + "\n");
+            console.log(
+              chalk.green(`  ✓ model ${modelName} merged into schema.prisma`),
+            );
           }
-        } else {
-          console.log(
-            chalk.yellow(
-              `  ⚠  ${feature.name} model already in schema.prisma, skipping`,
-            ),
-          );
         }
         continue;
       }
