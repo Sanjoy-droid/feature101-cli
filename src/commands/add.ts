@@ -1,5 +1,3 @@
-// feature101-cli/src/commands/add.ts
-
 import fs from "fs-extra";
 import path from "path";
 import chalk from "chalk";
