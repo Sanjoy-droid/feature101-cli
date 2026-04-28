@@ -263,6 +263,11 @@ export async function addFeature(featureName: string) {
             ),
           );
           execSync(syncCommand, { stdio: "inherit" });
+
+          // Only regenerate if installCommands may have modified the schema
+          if (feature.installCommands && feature.installCommands.length > 0) {
+            execSync("npx prisma generate", { stdio: "inherit" });
+          }
         } catch {
           console.log(chalk.yellow(`\n⚠  Database sync failed`));
           console.log(chalk.gray(`   Run manually: ${syncCommand}`));
