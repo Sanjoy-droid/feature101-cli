@@ -1,5 +1,3 @@
-// feature101-cli/src/utils/helpers.ts
-
 import path from "path";
 import fs from "fs-extra";
 import { config as loadDotenv } from "dotenv";
