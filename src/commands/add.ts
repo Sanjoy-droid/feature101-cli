@@ -1,5 +1,3 @@
-// feature101-cli/src/commands/add.ts
-
 import fs from "fs-extra";
 import path from "path";
 import chalk from "chalk";
@@ -19,6 +17,7 @@ interface FeatureData {
   dependencies: string[];
   shadcnComponents?: string[];
   devDependencies?: string[];
+  installCommands?: string[];
   postInstall: string[];
   files: FeatureFile[];
 }
@@ -28,7 +27,13 @@ interface FeatureErrorResponse {
   upgrade?: string;
 }
 
-const ROOT_LEVEL_PREFIXES = ["lib/", "prisma/", "prisma.config.ts"];
+const ROOT_LEVEL_PREFIXES = [
+  "lib/",
+  "prisma/",
+  "prisma.config.ts",
+  "app/",
+  "proxy.ts",
+];
 
 function resolveTargetPath(filePath: string, slug: string): string {
   const isShared = ROOT_LEVEL_PREFIXES.some((prefix) =>
@@ -122,15 +127,16 @@ export async function addFeature(featureName: string) {
 
     // 3. Install shadcn components if needed
     if (feature.shadcnComponents && feature.shadcnComponents.length > 0) {
-      for (const component of feature.shadcnComponents) {
-        console.log(
-          chalk.cyan(`\n🎨 Adding shadcn component: ${component}...`),
-        );
-        execSync(`npx shadcn@latest add ${component}`, {
-          stdio: "inherit",
-          cwd: projectRoot,
-        });
-      }
+      const components = feature.shadcnComponents.join(" ");
+      console.log(
+        chalk.cyan(
+          `\n🎨 Installing required shadcn components (${components})...`,
+        ),
+      );
+      execSync(`npx shadcn@latest add ${components}`, {
+        stdio: "inherit",
+        cwd: projectRoot,
+      });
     }
 
     // 4. Write files to project
@@ -142,33 +148,34 @@ export async function addFeature(featureName: string) {
       const targetRelative = resolveTargetPath(file.path, feature.slug);
       const targetAbsolute = path.join(projectRoot, targetRelative);
 
-      // Handle schema.prisma merge
       if (
         targetRelative === "prisma/schema.prisma" &&
         fs.existsSync(targetAbsolute)
       ) {
         const existing = fs.readFileSync(targetAbsolute, "utf-8");
-        if (!existing.includes(`model ${feature.name}`)) {
-          const modelBlocks =
-            file.content.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
-          if (modelBlocks.length > 0) {
-            fs.appendFileSync(
-              targetAbsolute,
-              "\n" + modelBlocks.join("\n\n") + "\n",
+        const modelBlocks =
+          file.content.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
+
+        for (const block of modelBlocks) {
+          const modelNameMatch = block.match(/model\s+(\w+)\s*\{/);
+          if (!modelNameMatch) continue;
+          const modelName = modelNameMatch[1];
+          if (existing.includes(`model ${modelName}`)) {
+            console.log(
+              chalk.yellow(
+                `  ⚠  model ${modelName} already in schema.prisma, skipping`,
+              ),
             );
-            console.log(chalk.green(`  ✓ prisma/schema.prisma (model merged)`));
+          } else {
+            fs.appendFileSync(targetAbsolute, "\n" + block + "\n");
+            console.log(
+              chalk.green(`  ✓ model ${modelName} merged into schema.prisma`),
+            );
           }
-        } else {
-          console.log(
-            chalk.yellow(
-              `  ⚠  ${feature.name} model already in schema.prisma, skipping`,
-            ),
-          );
         }
         continue;
       }
 
-      // Normal file handling
       if (fs.existsSync(targetAbsolute)) {
         console.log(
           chalk.yellow(`  ⚠  ${targetRelative} already exists, skipping`),
@@ -183,16 +190,14 @@ export async function addFeature(featureName: string) {
       createdCount++;
     }
 
-    // 5. Prisma db push + generate (only if feature has prisma files)
+    // 4.5 Prisma generate FIRST (installCommands like better-auth need the client)
     if (hasPrismaFiles(feature.files)) {
-      // Ensure .env exists
       const envPath = path.join(projectRoot, ".env");
       if (!fs.existsSync(envPath)) {
         fs.writeFileSync(envPath, "DATABASE_URL=\n", "utf-8");
         console.log(chalk.yellow("  ⚠  .env created — add your DATABASE_URL"));
       }
 
-      // Add /generated to .gitignore
       const gitignorePath = path.join(projectRoot, ".gitignore");
       if (fs.existsSync(gitignorePath)) {
         const gitignore = fs.readFileSync(gitignorePath, "utf-8");
@@ -205,14 +210,8 @@ export async function addFeature(featureName: string) {
         }
       }
 
-      const envContent = fs.readFileSync(envPath, "utf-8");
-      const hasDbUrl =
-        envContent.includes("DATABASE_URL=") &&
-        !envContent.includes("DATABASE_URL=\n");
-
-      // generate — always run, doesn't need DATABASE_URL
       try {
-        spinner.text = "Running prisma generate...";
+        console.log(chalk.cyan("\n⚙️  Generating Prisma client..."));
         execSync("npx prisma generate", {
           stdio: "inherit",
           env: {
@@ -226,35 +225,59 @@ export async function addFeature(featureName: string) {
         console.log(chalk.yellow("\n⚠  prisma generate failed"));
         console.log(chalk.gray("   Run manually: npx prisma generate"));
       }
+    }
+
+    // 4.6 installCommands (generated client now exists)
+    if (feature.installCommands && feature.installCommands.length > 0) {
+      for (const cmd of feature.installCommands) {
+        console.log(chalk.cyan(`\n⚙️  Running: ${cmd}`));
+        try {
+          execSync(cmd, { stdio: "inherit", cwd: projectRoot });
+        } catch {
+          console.log(chalk.yellow(`\n⚠  Command failed: ${cmd}`));
+          console.log(chalk.gray(`   Run manually: ${cmd}`));
+        }
+      }
+    }
+
+    // 5. Prisma migrate (only if feature has prisma files)
+    if (hasPrismaFiles(feature.files)) {
+      const envPath = path.join(projectRoot, ".env");
+      const envContent = fs.readFileSync(envPath, "utf-8");
+      const hasDbUrl =
+        envContent.includes("DATABASE_URL=") &&
+        !envContent.includes("DATABASE_URL=\n");
+
+      const hasMigrationsFolder = fs.existsSync(
+        path.join(projectRoot, "prisma/migrations"),
+      );
+      const syncCommand = hasMigrationsFolder
+        ? `npx prisma migrate dev --name add_${feature.slug}`
+        : `npx prisma migrate dev --name init`;
 
       if (hasDbUrl) {
-        // db push — only runs if DATABASE_URL is set
         try {
-          spinner.text = "Running prisma db push...";
-          execSync(`npx prisma db push`, { stdio: "inherit" });
+          console.log(
+            chalk.cyan(
+              `\n🗄️  Syncing database${hasMigrationsFolder ? " (migrations detected)" : ""}...`,
+            ),
+          );
+          execSync(syncCommand, { stdio: "inherit" });
+
+          // Only regenerate if installCommands may have modified the schema
+          if (feature.installCommands && feature.installCommands.length > 0) {
+            execSync("npx prisma generate", { stdio: "inherit" });
+          }
         } catch {
-          console.log(chalk.yellow("\n⚠  prisma db push failed"));
-          console.log(chalk.gray(`   Run manually: npx prisma db push`));
+          console.log(chalk.yellow(`\n⚠  Database sync failed`));
+          console.log(chalk.gray(`   Run manually: ${syncCommand}`));
         }
       } else {
         console.log(chalk.red.bold("\n  ✗ DATABASE_URL is not set\n"));
         console.log(
-          chalk.white(
-            "  Your Prisma client was generated but the schema hasn't been pushed yet.",
-          ),
+          chalk.white("  Add your database URL to .env, then run:\n"),
         );
-        console.log(
-          chalk.white(
-            `  The ${feature.name} table doesn't exist in your DB yet.\n`,
-          ),
-        );
-        console.log(
-          chalk.cyan.bold("  Required steps before your app will work:"),
-        );
-        console.log(chalk.white("  1. Add your database URL to .env:"));
-        console.log(chalk.gray("     DATABASE_URL=postgresql://...\n"));
-        console.log(chalk.white("  2. Run:"));
-        console.log(chalk.green.bold("     npx prisma db push\n"));
+        console.log(chalk.green.bold(`     ${syncCommand}\n`));
         console.log(
           chalk.red("  Skip this → runtime crash: table does not exist.\n"),
         );
