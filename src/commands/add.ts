@@ -52,21 +52,22 @@ export async function addFeature(featureName: string) {
   const spinner = ora(`Fetching ${featureName}...`).start();
 
   try {
-    // Read license key from user's .env (silent — free features just won't send it)
-    const key = getLicenseKey();
+    // 1. Fetch feature data
+    //    Free features → /registry/[slug].json (static file, fast)
+    //    Premium features → /api/features/[slug] (dynamic, license checked)
+    let response = await fetch(`${BASE_URL}/registry/${featureName}.json`);
 
-    // Build request headers
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-    if (key) {
-      headers["x-feature101-key"] = key;
+    if (response.status === 404) {
+      const key = getLicenseKey();
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (key) headers["x-feature101-key"] = key;
+
+      response = await fetch(`${BASE_URL}/api/features/${featureName}`, {
+        headers,
+      });
     }
-
-    // 1. Fetch from feature101.xyz
-    const response = await fetch(`${BASE_URL}/api/features/${featureName}`, {
-      headers,
-    });
 
     if (!response.ok) {
       spinner.fail(chalk.red(`Feature "${featureName}" not found!`));
