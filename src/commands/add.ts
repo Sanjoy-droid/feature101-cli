@@ -9,7 +9,7 @@ import {
   getLicenseKey,
   detectPackageManager,
   getPmCommands,
-  adaptCommand,
+  PackageManager,
 } from "../utils/helpers.js";
 
 interface FeatureFile {
@@ -24,7 +24,7 @@ interface FeatureData {
   dependencies: string[];
   devDependencies?: string[];
   shadcnComponents?: string[];
-  installCommands?: string[];
+  installCommands?: Record<PackageManager, string[]>;
   postInstall: string[];
   files: FeatureFile[];
 }
@@ -61,7 +61,6 @@ export async function addFeature(featureName: string) {
   // ─── Detect package manager once, use everywhere ──────────────────────────
   const pm = detectPackageManager();
   const pmCmds = getPmCommands(pm);
-  spinner.info(chalk.gray(`Detected package manager: ${chalk.bold(pm)}`));
 
   try {
     // 1. Fetch feature data
@@ -222,7 +221,7 @@ export async function addFeature(featureName: string) {
 
       try {
         console.log(chalk.cyan("\n⚙️  Generating Prisma client..."));
-        execSync(pmCmds.exec("prisma generate"), {
+        execSync(pmCmds.dlx("prisma generate"), {
           stdio: "inherit",
           env: {
             ...process.env,
@@ -234,15 +233,15 @@ export async function addFeature(featureName: string) {
       } catch {
         console.log(chalk.yellow("\n⚠  prisma generate failed"));
         console.log(
-          chalk.gray(`   Run manually: ${pmCmds.exec("prisma generate")}`),
+          chalk.gray(`   Run manually: ${pmCmds.dlx("prisma generate")}`),
         );
       }
     }
 
-    // 4.6 installCommands — adapt npx → detected PM
-    if (feature.installCommands && feature.installCommands.length > 0) {
-      for (const rawCmd of feature.installCommands) {
-        const cmd = adaptCommand(rawCmd, pmCmds);
+    // 4.6 installCommands — run PM-specific commands
+    const installCmds = feature.installCommands?.[pm] ?? [];
+    if (installCmds.length > 0) {
+      for (const cmd of installCmds) {
         console.log(chalk.cyan(`\n⚙️  Running: ${cmd}`));
         try {
           execSync(cmd, { stdio: "inherit", cwd: projectRoot });
@@ -264,7 +263,7 @@ export async function addFeature(featureName: string) {
       const hasMigrationsFolder = fs.existsSync(
         path.join(projectRoot, "prisma/migrations"),
       );
-      const migrateCmd = pmCmds.exec(
+      const migrateCmd = pmCmds.dlx(
         hasMigrationsFolder
           ? `prisma migrate dev --name add_${feature.slug}`
           : `prisma migrate dev --name init`,
@@ -274,13 +273,13 @@ export async function addFeature(featureName: string) {
         try {
           console.log(
             chalk.cyan(
-              `\n🗄️  Syncing database${hasMigrationsFolder ? " (migrations detected)" : ""}...`,
+              `\n🗄️  Syncing database${hasMigrationsFolder ? " (migrations detected)" : ""} Please Wait...`,
             ),
           );
           execSync(migrateCmd, { stdio: "inherit" });
 
-          if (feature.installCommands && feature.installCommands.length > 0) {
-            execSync(pmCmds.exec("prisma generate"), { stdio: "inherit" });
+          if (installCmds.length > 0) {
+            execSync(pmCmds.dlx("prisma generate"), { stdio: "inherit" });
           }
         } catch {
           console.log(chalk.yellow(`\n⚠  Database sync failed`));
