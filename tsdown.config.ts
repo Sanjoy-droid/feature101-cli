@@ -6,4 +6,5 @@ export default defineConfig({
   platform: "node",
   clean: true,
   dts: false,
+  minify: true,
 });
