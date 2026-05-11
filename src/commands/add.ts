@@ -42,6 +42,7 @@ const ROOT_LEVEL_PREFIXES = [
   "prisma.config.ts",
   "app/",
   "proxy.ts",
+  "public/",
 ];
 
 function resolveTargetPath(filePath: string, slug: string): string {
