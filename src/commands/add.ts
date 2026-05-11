@@ -14,7 +14,9 @@ import {
 
 interface FeatureFile {
   path: string;
-  content: string;
+  content?: string;
+  encoding?: "binary"; // only present for binary files
+  url?: string; // the CDN URL to fetch from
 }
 
 interface FeatureData {
@@ -163,7 +165,7 @@ export async function addFeature(featureName: string) {
       ) {
         const existing = fs.readFileSync(targetAbsolute, "utf-8");
         const modelBlocks =
-          file.content.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
+          file?.content?.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
 
         for (const block of modelBlocks) {
           const modelNameMatch = block.match(/model\s+(\w+)\s*\{/);
@@ -194,7 +196,18 @@ export async function addFeature(featureName: string) {
       }
 
       fs.ensureDirSync(path.dirname(targetAbsolute));
-      fs.writeFileSync(targetAbsolute, file.content, "utf-8");
+
+      if (file.encoding === "binary" && file.url) {
+        const res = await fetch(file.url);
+        if (!res.ok)
+          throw new Error(`Failed to fetch binary file: ${file.url}`);
+        const buffer = Buffer.from(await res.arrayBuffer());
+        fs.writeFileSync(targetAbsolute, buffer);
+      } else {
+        if (!file.content)
+          throw new Error(`Missing content for file: ${file.path}`);
+        fs.writeFileSync(targetAbsolute, file.content, "utf-8");
+      }
       console.log(chalk.green(`  ✓ ${targetRelative}`));
       createdCount++;
     }
