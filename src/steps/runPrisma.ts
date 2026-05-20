@@ -92,7 +92,7 @@ export function runPrismaMigrate(
   try {
     console.log(
       c.primary(
-        `\n🗄️  Syncing database${hasMigrationsFolder ? " (existing migrations detected)" : ""}...`,
+        `\n🗄️  Syncing database${hasMigrationsFolder ? " (existing migrations detected)" : ""} please wait...`,
       ),
     );
     execSync(migrateCmd, { stdio: "inherit" });
