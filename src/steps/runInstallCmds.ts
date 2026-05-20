@@ -1,7 +1,7 @@
-import chalk from "chalk";
 import { execSync } from "child_process";
 import type { PackageManager } from "../utils/helpers.js";
 import type { FeatureData } from "../types/feature.js";
+import { c } from "../utils/theme.js";
 
 export function runInstallCommands(
   feature: FeatureData,
@@ -12,12 +12,12 @@ export function runInstallCommands(
   if (cmds.length === 0) return;
 
   for (const cmd of cmds) {
-    console.log(chalk.cyan(`\n⚙️  Running: ${cmd}`));
+    console.log(c.primary(`\n⚙️  Running: ${cmd}`));
     try {
       execSync(cmd, { stdio: "inherit", cwd: projectRoot });
     } catch {
-      console.log(chalk.yellow(`\n⚠  Command failed: ${cmd}`));
-      console.log(chalk.gray(`   Run manually: ${cmd}`));
+      console.log(c.error(`\n⚠  Command failed: ${cmd}`));
+      console.log(c.warning(`   Run manually: ${cmd}`));
     }
   }
 }

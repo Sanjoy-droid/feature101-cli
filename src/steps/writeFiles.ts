@@ -1,8 +1,8 @@
 import fs from "fs-extra";
 import path from "path";
-import chalk from "chalk";
 import type { FeatureData, FeatureFile } from "../types/feature.js";
 import { resolveTargetPath } from "../utils/path.js";
+import { c } from "../utils/theme.js";
 
 export interface WriteResult {
   createdCount: number;
@@ -29,9 +29,7 @@ export async function writeFiles(
     }
 
     if (fs.existsSync(targetAbsolute)) {
-      console.log(
-        chalk.yellow(`  ⚠  ${targetRelative} already exists, skipping`),
-      );
+      console.log(c.warning(`  ⚠  ${targetRelative} already exists, skipping`));
       skippedCount++;
       continue;
     }
@@ -39,7 +37,7 @@ export async function writeFiles(
     fs.ensureDirSync(path.dirname(targetAbsolute));
     await writeFile(file, targetAbsolute);
 
-    console.log(chalk.green(`  ✓ ${targetRelative}`));
+    console.log(c.success(`  ✓ ${targetRelative}`));
     createdCount++;
   }
 
@@ -59,14 +57,12 @@ function mergePrismaSchema(file: FeatureFile, targetAbsolute: string): void {
     const modelName = modelNameMatch[1];
     if (existing.includes(`model ${modelName}`)) {
       console.log(
-        chalk.yellow(
-          `  ⚠  model ${modelName} already in schema.prisma, skipping`,
-        ),
+        c.warning(`  ⚠  model ${modelName} already in schema.prisma, skipping`),
       );
     } else {
       fs.appendFileSync(targetAbsolute, "\n" + block + "\n");
       console.log(
-        chalk.green(`  ✓ model ${modelName} merged into schema.prisma`),
+        c.success(`  ✓ model ${modelName} merged into schema.prisma`),
       );
     }
   }
