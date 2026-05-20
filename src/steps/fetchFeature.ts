@@ -1,5 +1,4 @@
 import { c } from "../utils/theme.js";
-import chalk from "chalk";
 import { BASE_URL, getLicenseKey } from "../utils/helpers.js";
 import type { FeatureData, FeatureErrorResponse } from "../types/feature.js";
 
@@ -41,12 +40,12 @@ function handleFetchError(response: Response, featureName: string): never {
     console.log(c.error(`\n✗ Feature "${featureName}" not found.`));
     console.log(
       c.url(
-        `\n  Browse available features → ${chalk.cyan("https://feature101.xyz/features")}`,
+        `\n  Browse available features → "https://feature101.xyz/features"}`,
       ),
     );
   } else {
     console.log(
-      chalk.red(
+      c.error(
         `\n✗ Unexpected error: HTTP ${response.status} ${response.statusText}`,
       ),
     );

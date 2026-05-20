@@ -1,4 +1,4 @@
-import chalk from "chalk";
+import { c } from "../utils/theme.js";
 import { execSync } from "child_process";
 import type { PmCommands } from "../utils/helpers.js";
 import type { FeatureData } from "../types/feature.js";
@@ -9,7 +9,7 @@ export function installDependencies(
 ): void {
   if (feature.dependencies.length > 0) {
     console.log(
-      chalk.cyan(
+      c.primary(
         `\n📦 Installing dependencies (${feature.dependencies.join(", ")})...`,
       ),
     );
@@ -18,7 +18,7 @@ export function installDependencies(
 
   if (feature.devDependencies && feature.devDependencies.length > 0) {
     console.log(
-      chalk.cyan(
+      c.secondary(
         `\n📦 Installing devDependencies (${feature.devDependencies.join(", ")})...`,
       ),
     );
@@ -36,7 +36,7 @@ export function installShadcnComponents(
 
   const components = feature.shadcnComponents.join(" ");
   console.log(
-    chalk.cyan(`\n🎨 Installing shadcn components (${components})...`),
+    c.primary(`\n🎨 Installing shadcn components (${components})...`),
   );
   execSync(pmCmds.dlx(`shadcn@latest add ${components}`), {
     stdio: "inherit",

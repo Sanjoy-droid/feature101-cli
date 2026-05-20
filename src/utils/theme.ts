@@ -1,4 +1,3 @@
-// src/utils/theme.ts
 import chalk from "chalk";
 
 export const c = {
