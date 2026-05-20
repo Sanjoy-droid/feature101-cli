@@ -1,4 +1,3 @@
-import chalk from "chalk";
 import ora from "ora";
 import {
   getCurrentDir,
@@ -19,6 +18,7 @@ import {
 } from "../steps/runPrisma.js";
 import { runInstallCommands } from "../steps/runInstallCmds.js";
 import { hasPrismaFiles } from "../utils/path.js";
+import { c } from "../utils/theme.js";
 
 export async function addFeature(featureName: string): Promise<void> {
   const spinner = ora(`Fetching ${featureName}...`).start();
@@ -39,7 +39,7 @@ export async function addFeature(featureName: string): Promise<void> {
     installShadcnComponents(feature, pmCmds, projectRoot);
 
     // 4. Write files (merge prisma schema, skip existing)
-    console.log(chalk.cyan("\n📁 Writing files..."));
+    console.log(c.primary("\n📁 Writing files..."));
     const { createdCount, skippedCount } = await writeFiles(
       feature,
       projectRoot,
@@ -60,7 +60,7 @@ export async function addFeature(featureName: string): Promise<void> {
 
     // 6. Done
     spinner.succeed(
-      chalk.green(
+      c.success(
         `${feature.name} added! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
           (skippedCount > 0 ? `, ${skippedCount} skipped` : "") +
           ")",
@@ -68,16 +68,16 @@ export async function addFeature(featureName: string): Promise<void> {
     );
 
     if (feature.postInstall.length > 0) {
-      console.log(chalk.cyan("\n📋 Next steps:"));
+      console.log(c.secondary("\n📋 Next steps:"));
       feature.postInstall.forEach((step, i) => {
-        console.log(chalk.gray(`  ${i + 1}. ${step}`));
+        console.log(c.muted(`  ${i + 1}. ${step}`));
       });
     }
   } catch (error) {
-    spinner.fail(chalk.red("Failed to add feature"));
+    spinner.fail(c.error("Failed to add feature"));
     if (error instanceof TypeError && error.message.includes("fetch")) {
       console.error(
-        chalk.red(`\n✗ Could not reach ${BASE_URL} — is the server running?`),
+        c.error(`\n✗ Could not reach ${BASE_URL} — is the server running?`),
       );
     } else {
       console.error(error);
