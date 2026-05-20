@@ -1,18 +1,22 @@
 import fs from "fs-extra";
 import path from "path";
-import chalk from "chalk";
 import { execSync } from "child_process";
 import type { PmCommands } from "../utils/helpers.js";
 import type { FeatureData } from "../types/feature.js";
 import { hasPrismaFiles } from "../utils/path.js";
+import { c } from "../utils/theme.js";
 
 // ─── Env / .gitignore setup ───────────────────────────────────────────────────
 
 export function setupPrismaEnv(projectRoot: string): void {
   const envPath = path.join(projectRoot, ".env");
   if (!fs.existsSync(envPath)) {
-    fs.writeFileSync(envPath, "DATABASE_URL=\n", "utf-8");
-    console.log(chalk.yellow("  ⚠  .env created — add your DATABASE_URL"));
+    fs.writeFileSync(
+      envPath,
+      'DATABASE_URL="postgresql://user:password@localhost:5432/mydb"\n',
+      "utf-8",
+    );
+    console.log(c.warning("  ⚠  .env created — add your DATABASE_URL"));
   }
 
   const gitignorePath = path.join(projectRoot, ".gitignore");
@@ -23,7 +27,7 @@ export function setupPrismaEnv(projectRoot: string): void {
         gitignorePath,
         "\n# Prisma generated client\n/generated\n",
       );
-      console.log(chalk.green("  ✓ /generated added to .gitignore"));
+      console.log(c.success("  ✓ /generated added to .gitignore"));
     }
   }
 }
@@ -36,7 +40,7 @@ export function runPrismaGenerate(
 ): void {
   const cmd = pmCmds.dlx("prisma generate");
   try {
-    console.log(chalk.cyan("\n⚙️  Generating Prisma client..."));
+    console.log(c.primary("\n⚙️  Generating Prisma client..."));
     execSync(cmd, {
       stdio: "inherit",
       cwd: projectRoot,
@@ -48,8 +52,8 @@ export function runPrismaGenerate(
       },
     });
   } catch {
-    console.log(chalk.yellow("\n⚠  prisma generate failed"));
-    console.log(chalk.gray(`   Run manually: ${cmd}`));
+    console.log(c.error("\n⚠  prisma generate failed"));
+    console.log(c.warning(`   Run manually: ${cmd}`));
   }
 }
 
@@ -76,18 +80,18 @@ export function runPrismaMigrate(
   const migrateCmd = pmCmds.dlx(`prisma migrate dev --name ${migrateName}`);
 
   if (!hasDbUrl) {
-    console.log(chalk.red.bold("\n  ✗ DATABASE_URL is not set\n"));
-    console.log(chalk.white("  Add your database URL to .env, then run:\n"));
-    console.log(chalk.green.bold(`     ${migrateCmd}\n`));
+    console.log(c.error.bold("\n  ✗ DATABASE_URL is not set\n"));
+    console.log(c.warning("  Add your database URL to .env, then run:\n"));
+    console.log(c.success.bold(`     ${migrateCmd}\n`));
     console.log(
-      chalk.red("  Skip this → runtime crash: table does not exist.\n"),
+      c.error("  Skip this → runtime crash: table does not exist.\n"),
     );
     return;
   }
 
   try {
     console.log(
-      chalk.cyan(
+      c.primary(
         `\n🗄️  Syncing database${hasMigrationsFolder ? " (existing migrations detected)" : ""}...`,
       ),
     );
@@ -98,7 +102,7 @@ export function runPrismaMigrate(
       execSync(pmCmds.dlx("prisma generate"), { stdio: "inherit" });
     }
   } catch {
-    console.log(chalk.yellow(`\n⚠  Database sync failed`));
-    console.log(chalk.gray(`   Run manually: ${migrateCmd}`));
+    console.log(c.error(`\n⚠  Database sync failed`));
+    console.log(c.warning(`   Run manually: ${migrateCmd}`));
   }
 }
