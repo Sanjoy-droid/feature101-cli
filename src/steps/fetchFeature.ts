@@ -1,3 +1,4 @@
+import { c } from "../utils/theme.js";
 import chalk from "chalk";
 import { BASE_URL, getLicenseKey } from "../utils/helpers.js";
 import type { FeatureData, FeatureErrorResponse } from "../types/feature.js";
@@ -29,21 +30,17 @@ export async function fetchFeature(featureName: string): Promise<FeatureData> {
 function handleFetchError(response: Response, featureName: string): never {
   if (response.status === 403) {
     // Async body read isn't possible in a sync helper — caller handles this
-    console.log(chalk.red(`\n✗ Feature "${featureName}" requires a Pro key.`));
+    console.log(c.error(`\n✗ Feature "${featureName}" requires a Pro key.`));
+    console.log(c.url(`\n  Get Pro access → https://feature101.xyz/pricing`));
     console.log(
-      chalk.cyan(
-        `\n  Get Pro access → ${chalk.bold("https://feature101.xyz/pricing")}`,
-      ),
-    );
-    console.log(
-      chalk.gray(
+      c.muted(
         `\n  Already have a key? Add it to your .env:\n  FEATURE101_KEY=feat101_...`,
       ),
     );
   } else if (response.status === 404) {
-    console.log(chalk.red(`\n✗ Feature "${featureName}" not found.`));
+    console.log(c.error(`\n✗ Feature "${featureName}" not found.`));
     console.log(
-      chalk.yellow(
+      c.url(
         `\n  Browse available features → ${chalk.cyan("https://feature101.xyz/features")}`,
       ),
     );
