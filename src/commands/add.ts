@@ -1,3 +1,5 @@
+import path from "path";
+import fs from "fs-extra";
 import ora from "ora";
 import {
   getCurrentDir,
@@ -29,21 +31,41 @@ export async function addFeature(
   featureName: string,
   opts: { force?: boolean },
 ): Promise<void> {
-  const spinner = ora(`Fetching ${featureName}...`).start();
   const pm = detectPackageManager();
   const pmCmds = getPmCommands(pm);
+  const projectRoot = getCurrentDir();
+
+  // 1. Gate — before any network request
+  const pkgPath = path.join(projectRoot, "package.json");
+  if (!fs.existsSync(pkgPath)) {
+    console.error(
+      c.error("\n✗ No package.json found — are you in a project root?"),
+    );
+    process.exit(1);
+  }
+  const pkg = fs.readJsonSync(pkgPath);
+  const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
+  if (!allDeps["next"]) {
+    console.error(c.error("\n✗ feature101 only works with Next.js projects."));
+    console.log(
+      c.muted(
+        "  Get started: https://nextjs.org/docs/getting-started/installation",
+      ),
+    );
+    process.exit(1);
+  }
+
+  // 2. Now fetch
+  const spinner = ora(`Fetching ${featureName}...`).start();
 
   try {
-    // 1. Fetch feature metadata + files from registry/API
     const feature = await fetchFeature(featureName);
     spinner.stop();
 
-    const projectRoot = getCurrentDir();
-
-    // 2. Read features.json — init if missing, warn if malformed
+    // 3. Read features.json — init if missing, warn if malformed
     const featuresJson = await readFeaturesJson(projectRoot);
 
-    // 3. Check if already installed
+    // 4. Check if already installed
     if (hasSlug(featuresJson, feature.slug) && !opts.force) {
       console.log(
         c.warning(`⚠ ${feature.name} is already installed in this project.`),
@@ -52,36 +74,36 @@ export async function addFeature(
       process.exit(0);
     }
 
-    // 4. Install runtime + dev dependencies (skips already-present deps)
+    // 5. Install runtime + dev dependencies (skips already-present deps)
     installDependencies(feature, pmCmds, projectRoot);
 
-    // 5. Install declared shadcn/ui components
+    // 6. Install declared shadcn/ui components
     installShadcnComponents(feature, pmCmds, projectRoot);
 
-    // 6. Write files (merge prisma schema, skip existing)
+    // 7. Write files (merge prisma schema, skip existing)
     console.log(c.primary("\n📁 Writing files..."));
     const { createdCount, skippedCount } = await writeFiles(
       feature,
       projectRoot,
     );
 
-    // 7. prisma generate — MUST run before installCommands (client must exist)
+    // 8. prisma generate — MUST run before installCommands (client must exist)
     if (hasPrismaFiles(feature.files)) {
       setupPrismaEnv(projectRoot);
       runPrismaGenerate(pmCmds, projectRoot);
     }
 
-    // 8. PM-specific installCommands (e.g. better-auth CLI setup)
+    // 9. PM-specific installCommands (e.g. better-auth CLI setup)
     runInstallCommands(feature, pm, projectRoot);
 
-    // 9. prisma migrate dev
+    // 10. prisma migrate dev
     const hasInstallCmds = (feature.installCommands?.[pm]?.length ?? 0) > 0;
     runPrismaMigrate(feature, pmCmds, projectRoot, hasInstallCmds);
 
-    // 10. Record install in features.json
+    // 11. Record install in features.json
     await writeFeaturesJson(projectRoot, featuresJson, feature.slug);
 
-    // 11. Done
+    // 12. Done
     spinner.succeed(
       c.success(
         `${feature.name} added! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
