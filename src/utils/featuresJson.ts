@@ -48,7 +48,10 @@ export async function writeFeaturesJson(
 
   const updated: FeaturesJson = {
     ...current,
-    installedFeatures: [...current.installedFeatures, entry],
+    installedFeatures: [
+      ...current.installedFeatures.filter((f) => f.slug !== slug), // dedupe on force
+      entry,
+    ],
   };
 
   await fs.writeJson(filePath, updated, { spaces: 2 });
