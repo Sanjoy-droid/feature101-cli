@@ -13,8 +13,9 @@ program
 program
   .command("add <feature>")
   .description("Add a feature to your project")
-  .action(async (feature: string) => {
-    await addFeature(feature);
+  .option("--force", "Reinstall even if already installed")
+  .action(async (feature: string, opts: { force?: boolean }) => {
+    await addFeature(feature, opts);
   });
 
 program.parse(process.argv);

@@ -33,3 +33,54 @@ export function getLicenseKey(): string | null {
 
   return null;
 }
+
+// ─── Package Manager Detection ───────────────────────────────────────────────
+
+export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
+
+export function detectPackageManager(): PackageManager {
+  // Check user agent first — set by the PM that invoked the CLI
+  const agent = process.env.npm_config_user_agent ?? "";
+  if (agent.startsWith("bun")) return "bun";
+  if (agent.startsWith("pnpm")) return "pnpm";
+  if (agent.startsWith("yarn")) return "yarn";
+
+  // Fallback to lockfile detection
+  const cwd = process.cwd();
+  if (fs.existsSync(path.join(cwd, "bun.lockb"))) return "bun";
+  if (fs.existsSync(path.join(cwd, "pnpm-lock.yaml"))) return "pnpm";
+  if (fs.existsSync(path.join(cwd, "yarn.lock"))) return "yarn";
+  return "npm";
+}
+
+export interface PmCommands {
+  install: (pkgs: string[]) => string;
+  installDev: (pkgs: string[]) => string;
+  dlx: (cmd: string) => string; // download + run (shadcn@latest, prisma@latest)
+}
+
+export function getPmCommands(pm: PackageManager): PmCommands {
+  const map: Record<PackageManager, PmCommands> = {
+    npm: {
+      install: (pkgs) => `npm install ${pkgs.join(" ")}`,
+      installDev: (pkgs) => `npm install --save-dev ${pkgs.join(" ")}`,
+      dlx: (cmd) => `npx ${cmd}`,
+    },
+    pnpm: {
+      install: (pkgs) => `pnpm add ${pkgs.join(" ")}`,
+      installDev: (pkgs) => `pnpm add -D ${pkgs.join(" ")}`,
+      dlx: (cmd) => `pnpm dlx ${cmd}`,
+    },
+    yarn: {
+      install: (pkgs) => `yarn add ${pkgs.join(" ")}`,
+      installDev: (pkgs) => `yarn add -D ${pkgs.join(" ")}`,
+      dlx: (cmd) => `yarn dlx ${cmd}`,
+    },
+    bun: {
+      install: (pkgs) => `bun add ${pkgs.join(" ")}`,
+      installDev: (pkgs) => `bun add -D ${pkgs.join(" ")}`,
+      dlx: (cmd) => `bunx --bun ${cmd}`,
+    },
+  };
+  return map[pm];
+}

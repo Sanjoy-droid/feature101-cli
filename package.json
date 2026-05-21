@@ -1,6 +1,6 @@
 {
   "name": "feature101",
-  "version": "0.1.14",
+  "version": "0.1.16",
   "type": "module",
   "description": "Add production-ready features to your Next.js app",
   "main": "dist/index.mjs",
@@ -17,7 +17,7 @@
     "nextjs",
     "features"
   ],
-  "author": "Your Name",
+  "author": "sanjoy-droid",
   "license": "MIT",
   "dependencies": {
     "chalk": "^5.6.2",
