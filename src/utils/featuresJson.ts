@@ -34,27 +34,45 @@ export async function readFeaturesJson(
   }
 }
 
+function formatDate(): string {
+  return new Date().toLocaleString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 export async function writeFeaturesJson(
   projectRoot: string,
   current: FeaturesJson,
   slug: string,
 ): Promise<void> {
   const filePath = getPath(projectRoot);
+  const isNew = !fs.existsSync(filePath);
 
   const entry: InstalledFeature = {
     slug,
-    installedAt: new Date().toISOString(),
+    installedAt: formatDate(),
   };
 
   const updated: FeaturesJson = {
     ...current,
     installedFeatures: [
-      ...current.installedFeatures.filter((f) => f.slug !== slug), // dedupe on force
+      ...current.installedFeatures.filter((f) => f.slug !== slug),
       entry,
     ],
   };
 
   await fs.writeJson(filePath, updated, { spaces: 2 });
+
+  if (isNew) {
+    console.log(c.success(`✓ features.json created`));
+  } else {
+    console.log(c.success(`✓ features.json updated`));
+  }
 }
 
 export function hasSlug(featuresJson: FeaturesJson, slug: string): boolean {

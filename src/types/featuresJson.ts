@@ -1,6 +1,6 @@
 export interface InstalledFeature {
   slug: string;
-  installedAt: string; // ISO 8601
+  installedAt: string; // "May 21, 2026 at 11:30 AM"
 }
 
 export interface FeaturesJson {
