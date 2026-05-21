@@ -5,7 +5,7 @@
   "description": "Add production-ready features to your Next.js app",
   "main": "dist/index.mjs",
   "bin": {
-    "feature101": "./dist/index.mjs"
+    "feature101": "dist/index.mjs"
   },
   "scripts": {
     "build": "tsdown",
