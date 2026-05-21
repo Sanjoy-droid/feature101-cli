@@ -18,9 +18,17 @@ import {
 } from "../steps/runPrisma.js";
 import { runInstallCommands } from "../steps/runInstallCmds.js";
 import { hasPrismaFiles } from "../utils/path.js";
+import {
+  readFeaturesJson,
+  writeFeaturesJson,
+  hasSlug,
+} from "../utils/featuresJson.js";
 import { c } from "../utils/theme.js";
 
-export async function addFeature(featureName: string): Promise<void> {
+export async function addFeature(
+  featureName: string,
+  opts: { force?: boolean },
+): Promise<void> {
   const spinner = ora(`Fetching ${featureName}...`).start();
   const pm = detectPackageManager();
   const pmCmds = getPmCommands(pm);
@@ -32,33 +40,48 @@ export async function addFeature(featureName: string): Promise<void> {
 
     const projectRoot = getCurrentDir();
 
-    // 2. Install runtime + dev dependencies
-    installDependencies(feature, pmCmds);
+    // 2. Read features.json — init if missing, warn if malformed
+    const featuresJson = await readFeaturesJson(projectRoot);
 
-    // 3. Install declared shadcn/ui components
+    // 3. Check if already installed
+    if (hasSlug(featuresJson, feature.slug) && !opts.force) {
+      console.log(
+        c.warning(`⚠ ${feature.name} is already installed in this project.`),
+      );
+      console.log(c.muted(`  Run with --force to reinstall.`));
+      process.exit(0);
+    }
+
+    // 4. Install runtime + dev dependencies (skips already-present deps)
+    installDependencies(feature, pmCmds, projectRoot);
+
+    // 5. Install declared shadcn/ui components
     installShadcnComponents(feature, pmCmds, projectRoot);
 
-    // 4. Write files (merge prisma schema, skip existing)
+    // 6. Write files (merge prisma schema, skip existing)
     console.log(c.primary("\n📁 Writing files..."));
     const { createdCount, skippedCount } = await writeFiles(
       feature,
       projectRoot,
     );
 
-    // 4.5 prisma generate — MUST run before installCommands (client must exist)
+    // 7. prisma generate — MUST run before installCommands (client must exist)
     if (hasPrismaFiles(feature.files)) {
       setupPrismaEnv(projectRoot);
       runPrismaGenerate(pmCmds, projectRoot);
     }
 
-    // 4.6 PM-specific installCommands (e.g. better-auth CLI setup)
+    // 8. PM-specific installCommands (e.g. better-auth CLI setup)
     runInstallCommands(feature, pm, projectRoot);
 
-    // 5. prisma migrate dev
+    // 9. prisma migrate dev
     const hasInstallCmds = (feature.installCommands?.[pm]?.length ?? 0) > 0;
     runPrismaMigrate(feature, pmCmds, projectRoot, hasInstallCmds);
 
-    // 6. Done
+    // 10. Record install in features.json
+    await writeFeaturesJson(projectRoot, featuresJson, feature.slug);
+
+    // 11. Done
     spinner.succeed(
       c.success(
         `${feature.name} added! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
