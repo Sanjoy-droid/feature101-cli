@@ -39,17 +39,18 @@ export function getLicenseKey(): string | null {
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
 export function detectPackageManager(): PackageManager {
-  // Check user agent first — set by the PM that invoked the CLI
+  const cwd = process.cwd();
+  // Lockfile first — source of truth for the project's PM
+  if (fs.existsSync(path.join(cwd, "bun.lockb"))) return "bun";
+  if (fs.existsSync(path.join(cwd, "bun.lock"))) return "bun";
+  if (fs.existsSync(path.join(cwd, "pnpm-lock.yaml"))) return "pnpm";
+  if (fs.existsSync(path.join(cwd, "yarn.lock"))) return "yarn";
+  if (fs.existsSync(path.join(cwd, "package-lock.json"))) return "npm"; // ← this
+  // user agent only for genuinely fresh projects with no lockfile at all
   const agent = process.env.npm_config_user_agent ?? "";
   if (agent.startsWith("bun")) return "bun";
   if (agent.startsWith("pnpm")) return "pnpm";
   if (agent.startsWith("yarn")) return "yarn";
-
-  // Fallback to lockfile detection
-  const cwd = process.cwd();
-  if (fs.existsSync(path.join(cwd, "bun.lockb"))) return "bun";
-  if (fs.existsSync(path.join(cwd, "pnpm-lock.yaml"))) return "pnpm";
-  if (fs.existsSync(path.join(cwd, "yarn.lock"))) return "yarn";
   return "npm";
 }
 
