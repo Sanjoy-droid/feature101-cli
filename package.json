@@ -9,7 +9,6 @@
   },
   "scripts": {
     "build": "tsdown",
-    "dev": "tsx src/index.ts",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -31,7 +30,6 @@
     "@types/fs-extra": "^11.0.0",
     "@types/node": "^20.0.0",
     "tsdown": "^0.22.0",
-    "tsx": "^4.0.0",
     "typescript": "^5.0.0"
   },
   "files": [
