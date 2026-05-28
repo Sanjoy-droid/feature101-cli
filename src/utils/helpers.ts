@@ -1,6 +1,7 @@
 import path from "path";
 import fs from "fs-extra";
 import { config as loadDotenv } from "dotenv";
+import { detect } from "@antfu/ni";
 
 export const BASE_URL =
   process.env.FEATURE101_BASE_URL ?? "https://www.feature101.xyz";
@@ -38,20 +39,12 @@ export function getLicenseKey(): string | null {
 
 export type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
 
-export function detectPackageManager(): PackageManager {
-  const cwd = process.cwd();
-  // Lockfile first — source of truth for the project's PM
-  if (fs.existsSync(path.join(cwd, "bun.lockb"))) return "bun";
-  if (fs.existsSync(path.join(cwd, "bun.lock"))) return "bun";
-  if (fs.existsSync(path.join(cwd, "pnpm-lock.yaml"))) return "pnpm";
-  if (fs.existsSync(path.join(cwd, "yarn.lock"))) return "yarn";
-  if (fs.existsSync(path.join(cwd, "package-lock.json"))) return "npm"; // ← this
-  // user agent only for genuinely fresh projects with no lockfile at all
-  const agent = process.env.npm_config_user_agent ?? "";
-  if (agent.startsWith("bun")) return "bun";
-  if (agent.startsWith("pnpm")) return "pnpm";
-  if (agent.startsWith("yarn")) return "yarn";
-  return "npm";
+export async function detectPackageManager(): Promise<PackageManager> {
+  const pm = await detect({ programmatic: true, cwd: process.cwd() });
+  if (pm === "yarn@berry") return "yarn";
+  if (pm === "pnpm@6") return "pnpm";
+  if (pm === "bun") return "bun";
+  return (pm as PackageManager) ?? "npm";
 }
 
 export interface PmCommands {

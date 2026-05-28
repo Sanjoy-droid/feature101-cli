@@ -31,7 +31,7 @@ export async function addFeature(
   featureName: string,
   opts: { force?: boolean },
 ): Promise<void> {
-  const pm = detectPackageManager();
+  const pm = await detectPackageManager();
   const pmCmds = getPmCommands(pm);
   const projectRoot = getCurrentDir();
 
