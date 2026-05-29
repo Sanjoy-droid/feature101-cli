@@ -122,7 +122,7 @@ export async function addFeature(
     spinner.fail(c.error("Failed to add feature"));
     if (error instanceof TypeError && error.message.includes("fetch")) {
       console.error(
-        c.error(`\n✗ Could not reach ${BASE_URL} — is the server running?`),
+        c.error(`\n✗ Could not reach ${BASE_URL}: ${error.message}`),
       );
     } else {
       console.error(error);

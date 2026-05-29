@@ -45,13 +45,37 @@ export function installShadcnComponents(
     return;
 
   const components = feature.shadcnComponents.join(" ");
+  const hasInit = fs.existsSync(path.join(projectRoot, "components.json"));
+
   console.log(
     c.primary(`\n🎨 Installing shadcn components (${components})...`),
   );
-  execSync(pmCmds.dlx(`shadcn@latest add ${components}`), {
-    stdio: "inherit",
-    cwd: projectRoot,
-  });
+
+  if (hasInit) {
+    execSync(pmCmds.dlx(`shadcn@latest add ${components}`), {
+      stdio: "inherit",
+      cwd: projectRoot,
+    });
+  } else {
+    console.log(
+      c.muted(
+        `   No components.json found — initializing shadcn/ui with Radix + Vega + Lucide (feature101 defaults)`,
+      ),
+    );
+    execSync(
+      pmCmds.dlx(`shadcn@latest init -y -b radix -p vega ${components}`),
+      {
+        stdio: "inherit",
+        cwd: projectRoot,
+      },
+    );
+    console.log(
+      c.muted(`   To change your theme, run: npx shadcn@latest apply <code>`),
+    );
+    console.log(
+      c.muted(`   Build a custom preset at: https://ui.shadcn.com/create`),
+    );
+  }
 }
 
 // ─── Internals ────────────────────────────────────────────────────────────────
