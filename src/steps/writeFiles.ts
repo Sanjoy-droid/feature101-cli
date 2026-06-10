@@ -47,25 +47,31 @@ export async function writeFiles(
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function mergePrismaSchema(file: FeatureFile, targetAbsolute: string): void {
+  const incoming = file.content ?? "";
+
+  const datasourceMatch = incoming.match(/datasource\s+\w+\s*\{[^}]*\}/s);
+  if (!datasourceMatch) return;
+
+  const tail = incoming
+    .slice(incoming.indexOf(datasourceMatch[0]) + datasourceMatch[0].length)
+    .trim();
+
+  if (!tail) return;
+
   const existing = fs.readFileSync(targetAbsolute, "utf-8");
-  const modelBlocks = file.content?.match(/model\s+\w+\s*\{[^}]*\}/gs) ?? [];
 
-  for (const block of modelBlocks) {
-    const modelNameMatch = block.match(/model\s+(\w+)\s*\{/);
-    if (!modelNameMatch) continue;
-
-    const modelName = modelNameMatch[1];
-    if (existing.includes(`model ${modelName}`)) {
-      console.log(
-        c.warning(`  ⚠  model ${modelName} already in schema.prisma, skipping`),
-      );
-    } else {
-      fs.appendFileSync(targetAbsolute, "\n" + block + "\n");
-      console.log(
-        c.success(`  ✓ model ${modelName} merged into schema.prisma`),
-      );
-    }
+  const firstBlockName = tail.match(/^(?!\/\/)\s*(model|enum|type)\s+(\w+)/m);
+  if (
+    firstBlockName &&
+    existing.includes(`${firstBlockName[1]} ${firstBlockName[2]}`)
+  ) {
+    console.log(
+      c.warning(` ⚠ schema already contains ${firstBlockName[2]}, skipping`),
+    );
+    return;
   }
+
+  fs.writeFileSync(targetAbsolute, existing + "\n" + tail + "\n");
 }
 
 async function writeFile(
