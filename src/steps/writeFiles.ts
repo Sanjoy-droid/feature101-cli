@@ -65,9 +65,7 @@ function mergePrismaSchema(file: FeatureFile, targetAbsolute: string): void {
     firstBlockName &&
     existing.includes(`${firstBlockName[1]} ${firstBlockName[2]}`)
   ) {
-    console.log(
-      c.warning(` ⚠ schema already contains ${firstBlockName[2]}, skipping`),
-    );
+    console.log(c.warning(` ⚠ models already in schema.prisma, skipping`));
     return;
   }
 
