@@ -59,7 +59,7 @@ export function installShadcnComponents(
   } else {
     console.log(
       c.muted(
-        `   No components.json found — initializing shadcn/ui with Radix + Vega + Lucide (feature101 defaults)`,
+        `   No components.json found — initializing shadcn/ui with Radix + the Vega preset (Lucide icons, Inter font) — feature101 defaults`,
       ),
     );
     execSync(

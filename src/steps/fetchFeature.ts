@@ -20,28 +20,45 @@ export async function fetchFeature(featureName: string): Promise<FeatureData> {
   }
 
   if (!response.ok) {
-    handleFetchError(response, featureName);
+    await handleFetchError(response, featureName);
   }
 
   return (await response.json()) as FeatureData;
 }
 
-function handleFetchError(response: Response, featureName: string): never {
+async function handleFetchError(
+  response: Response,
+  featureName: string,
+): Promise<never> {
+  let body: FeatureErrorResponse | null = null;
+  try {
+    body = (await response.json()) as FeatureErrorResponse;
+  } catch {
+    // body wasn't valid JSON — fall back to generic messages below
+  }
+
   if (response.status === 403) {
-    // Async body read isn't possible in a sync helper — caller handles this
-    console.log(c.error(`\n✗ Feature "${featureName}" requires a Pro key.`));
-    console.log(c.url(`\n  Get Pro access → https://feature101.xyz/pricing`));
+    console.log(
+      c.error(
+        `\n✗ ${body?.error ?? `Feature "${featureName}" requires a Pro key.`}`,
+      ),
+    );
+    console.log(
+      c.url(
+        `\n  Get Pro access → ${body?.upgrade ?? "https://feature101.xyz/pricing"}`,
+      ),
+    );
     console.log(
       c.muted(
         `\n  Already have a key? Add it to your .env:\n  FEATURE101_KEY=feat101_...`,
       ),
     );
   } else if (response.status === 404) {
-    console.log(c.error(`\n✗ Feature "${featureName}" not found.`));
     console.log(
-      c.url(
-        `\n  Browse available features → "https://feature101.xyz/features"}`,
-      ),
+      c.error(`\n✗ ${body?.error ?? `Feature "${featureName}" not found.`}`),
+    );
+    console.log(
+      c.url(`\n  Browse available features → https://feature101.xyz/features`),
     );
   } else {
     console.log(
