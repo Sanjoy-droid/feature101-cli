@@ -104,13 +104,16 @@ export async function addFeature(
     await writeFeaturesJson(projectRoot, featuresJson, feature.slug);
 
     // 12. Done
-    spinner.succeed(
-      c.success(
-        `${feature.name} added! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
+    const successMessage =
+      feature.slug === "init"
+        ? `Project initialized! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
           (skippedCount > 0 ? `, ${skippedCount} skipped` : "") +
-          ")",
-      ),
-    );
+          ")"
+        : `${feature.name} added! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
+          (skippedCount > 0 ? `, ${skippedCount} skipped` : "") +
+          ")";
+
+    spinner.succeed(c.success(successMessage));
 
     if (feature.postInstall.length > 0) {
       console.log(c.secondary("\n📋 Next steps:"));

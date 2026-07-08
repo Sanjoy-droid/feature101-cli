@@ -59,11 +59,11 @@ export function installShadcnComponents(
   } else {
     console.log(
       c.muted(
-        `   No components.json found — initializing shadcn/ui with Radix + the Vega preset (Lucide icons, Inter font) — feature101 defaults`,
+        `   No components.json found — initializing shadcn/ui with Base + the Vega preset (Lucide icons, Inter font) — as defaults`,
       ),
     );
     execSync(
-      pmCmds.dlx(`shadcn@latest init -y -b radix -p vega ${components}`),
+      pmCmds.dlx(`shadcn@latest init -y -b base -p vega ${components}`),
       {
         stdio: "inherit",
         cwd: projectRoot,

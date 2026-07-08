@@ -7,6 +7,7 @@ export const ROOT_LEVEL_PREFIXES = [
   "app/",
   "proxy.ts",
   "public/",
+  ".env.example",
 ];
 
 export function resolveTargetPath(filePath: string, slug: string): string {
