@@ -4,7 +4,7 @@ import { config as loadDotenv } from "dotenv";
 import { detect } from "@antfu/ni";
 
 export const BASE_URL =
-  process.env.FEATURE101_BASE_URL ?? "https://www.feature101.xyz";
+  process.env.FEATURE101_BASE_URL ?? "https://www.feature101.dev";
 
 export function getCurrentDir(): string {
   return process.cwd();

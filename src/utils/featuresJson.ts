@@ -4,7 +4,7 @@ import { c } from "./theme.js";
 import type { FeaturesJson, InstalledFeature } from "../types/featuresJson.js";
 
 const FILENAME = "features.json";
-const SCHEMA_URL = "https://feature101.xyz/schema/features.json";
+const SCHEMA_URL = "https://www.feature101.dev/schema/features.json";
 
 function getPath(projectRoot: string): string {
   return path.join(projectRoot, FILENAME);

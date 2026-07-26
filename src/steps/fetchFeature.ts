@@ -45,7 +45,7 @@ async function handleFetchError(
     );
     console.log(
       c.url(
-        `\n  Get Pro access → ${body?.upgrade ?? "https://feature101.xyz/pricing"}`,
+        `\n  Get Pro access → ${body?.upgrade ?? "https://www.feature101.dev/pricing"}`,
       ),
     );
     console.log(
@@ -58,7 +58,9 @@ async function handleFetchError(
       c.error(`\n✗ ${body?.error ?? `Feature "${featureName}" not found.`}`),
     );
     console.log(
-      c.url(`\n  Browse available features → https://feature101.xyz/features`),
+      c.url(
+        `\n  Browse available features → https://www.feature101.dev/features`,
+      ),
     );
   } else {
     console.log(
