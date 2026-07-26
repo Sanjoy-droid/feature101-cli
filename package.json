@@ -1,6 +1,6 @@
 {
   "name": "feature101",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "type": "module",
   "description": "Add production-ready features to your Next.js app",
   "main": "dist/index.mjs",
