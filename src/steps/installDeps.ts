@@ -59,7 +59,7 @@ export function installShadcnComponents(
   } else {
     console.log(
       c.muted(
-        `   No components.json found — initializing shadcn/ui with Base + the Vega preset (Lucide icons, Inter font) — as defaults`,
+        `   No components.json found — initializing shadcn/ui Base + Vega preset (Lucide icons, Inter font) — as defaults`,
       ),
     );
     execSync(
