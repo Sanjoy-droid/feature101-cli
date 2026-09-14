@@ -63,7 +63,6 @@ export function runPrismaMigrate(
   feature: FeatureData,
   pmCmds: PmCommands,
   projectRoot: string,
-  rerunGenerate: boolean, // true when installCommands ran (schema may have changed)
 ): void {
   if (!hasPrismaFiles(feature.files)) return;
 
@@ -96,11 +95,6 @@ export function runPrismaMigrate(
       ),
     );
     execSync(migrateCmd, { stdio: "inherit" });
-
-    // Re-generate after migrate when installCommands may have mutated the schema
-    if (rerunGenerate) {
-      execSync(pmCmds.dlx("prisma generate"), { stdio: "inherit" });
-    }
   } catch {
     console.log(c.error(`\n⚠  Database sync failed`));
     console.log(c.warning(`   Run manually: ${migrateCmd}`));

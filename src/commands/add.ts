@@ -87,23 +87,30 @@ export async function addFeature(
       projectRoot,
     );
 
-    // 8. prisma generate — MUST run before installCommands (client must exist)
-    if (hasPrismaFiles(feature.files)) {
+    const hasPrisma = hasPrismaFiles(feature.files);
+
+    // 8. Env setup must happen before installCommands or generate touch prisma
+    if (hasPrisma) {
       setupPrismaEnv(projectRoot);
-      runPrismaGenerate(pmCmds, projectRoot);
     }
 
     // 9. PM-specific installCommands (e.g. better-auth CLI setup)
+    //    Runs BEFORE prisma generate
     runInstallCommands(feature, pm, projectRoot);
 
-    // 10. prisma migrate dev
-    const hasInstallCmds = (feature.installCommands?.[pm]?.length ?? 0) > 0;
-    runPrismaMigrate(feature, pmCmds, projectRoot, hasInstallCmds);
+    // 10. prisma generate — after installCommands, so it picks up any
+    //     models installCommands may have written into schema.prisma
+    if (hasPrisma) {
+      runPrismaGenerate(pmCmds, projectRoot);
+    }
 
-    // 11. Record install in features.json
+    // 11. prisma migrate dev
+    runPrismaMigrate(feature, pmCmds, projectRoot);
+
+    // 12. Record install in features.json
     await writeFeaturesJson(projectRoot, featuresJson, feature.slug);
 
-    // 12. Done
+    // 13. Done
     const successMessage =
       feature.slug === "init"
         ? `Project initialized! (${createdCount} file${createdCount !== 1 ? "s" : ""} created` +
